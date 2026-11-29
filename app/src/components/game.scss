@@ -21,6 +21,7 @@
   font-size: 1.4rem;
   box-sizing: border-box;
   overflow: hidden;
+  overflow-anchor: none; // Prevent browser scroll anchoring from jumping the page to the card after in-focus animation
 
   &.in-front {
     position: relative;
