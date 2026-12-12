@@ -2,7 +2,12 @@
 @use '../styles/colors';
 
 .button {
-  padding: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  padding: 0;
   border: 0;
   outline: none;
   background-color: transparent;
@@ -51,5 +56,11 @@
 
   &--skip-to-end {
     margin-left: 1rem;
+
+    .visible-button {
+      width: 2.5rem;
+      height: 2.5rem;
+      padding: 0.2rem;
+    }
   }
 }
