@@ -108,6 +108,57 @@ describe('app', () => {
     });
   });
 
+  it('should show an end button to the right of the play/pause button', async () => {
+    nock(nhlScoreApiHost)
+      .get(nhlScoreApiPath)
+      .times(2) // Dunno why two HTTP requests are sent
+      .reply(200, apiResponse);
+
+    const sinks = run(xs.of(nhlScoreApiUrl));
+    await assertStreamValues(sinks.DOM.drop(dropCounts.scores).take(1), (vtree) => {
+      const endButtonNode = getEndButtonNode(vtree);
+      expect(endButtonNode?.sel).toEqual('button.button.button--skip-to-end');
+      const visibleButton = endButtonNode?.children?.[0] as VNode | undefined;
+      expect(visibleButton?.sel).toEqual('span.visible-button');
+      expect((visibleButton?.children?.[0] as VNode | undefined)?.sel).toEqual(
+        'div.icon.icon--skip',
+      );
+    });
+  });
+
+  it('should skip to the end of playback when the end button is clicked', async () => {
+    nock(nhlScoreApiHost)
+      .get(nhlScoreApiPath)
+      .times(2) // Dunno why two HTTP requests are sent
+      .reply(200, apiResponse);
+
+    const endClick$ = xs.create<Event>();
+    const sinks = run(xs.of(nhlScoreApiUrl), { endClick$ });
+    let hasClicked = false;
+    await assertStreamValues(
+      sinks.DOM.drop(dropCounts.scores)
+        .map((vtree) => {
+          if (!hasClicked) {
+            hasClicked = true;
+            setTimeout(() => endClick$.shamefullySendNext({} as Event), 0);
+          }
+          return vtree;
+        })
+        .filter((vtree) => getClockNode(vtree)?.sel === 'span.clock')
+        .take(1),
+      (vtree) => {
+        const playButtonNode = getPlayButtonNode(vtree);
+        expect(playButtonNode?.data?.class?.['button--play']).toBe(true);
+        const endButtonNode = getEndButtonNode(vtree);
+        expect(endButtonNode?.data?.class?.['button--hidden']).toBe(true);
+        const clockNode = getClockNode(vtree);
+        expect(clockNode?.sel).toEqual('span.clock');
+        const periodNode = clockNode?.children?.[0] as VNode | undefined;
+        expect(periodNode?.children?.[0]).toEqual(span('.fade-in-fast', 'Final'));
+      },
+    );
+  });
+
   it('should show the date of the latest scores with a fade-in', async () => {
     nock(nhlScoreApiHost)
       .get(nhlScoreApiPath)
@@ -191,7 +242,10 @@ describe('app', () => {
 
 function run(
   httpRequest$: Stream<string>,
-  options: { isOnline?: boolean; search?: string } = { isOnline: true, search: '' },
+  options: { endClick$?: Stream<Event>; isOnline?: boolean; search?: string } = {
+    isOnline: true,
+    search: '',
+  },
 ) {
   const driver = makeHTTPDriver();
   const $window = {
@@ -199,7 +253,9 @@ function run(
     navigator: { onLine: options.isOnline ?? true },
   } as Window;
   return app($window, { fetchStatusExitDurationMs: 0, fetchStatusShowDurationMs: 0 })({
-    DOM: mockDOMSource({}) as unknown as MainDOMSource,
+    DOM: mockDOMSource({
+      '.button--skip-to-end': { click: options.endClick$ ?? xs.empty() },
+    }) as unknown as MainDOMSource,
     HTTP: driver(httpRequest$ as Stream<RequestInput | string>),
   });
 }
@@ -246,8 +302,20 @@ function getPlayButtonNode(vtree: VNode) {
   return getHeaderNode(vtree)?.children?.[1] as VNode | undefined;
 }
 
-function getDateNode(vtree: VNode) {
+function getRightHeaderNode(vtree: VNode) {
   return getHeaderNode(vtree)?.children?.[2] as VNode | undefined;
+}
+
+function getEndButtonNode(vtree: VNode) {
+  return getRightHeaderNode(vtree)?.children?.[0] as VNode | undefined;
+}
+
+function getDateNode(vtree: VNode) {
+  return getRightHeaderNode(vtree)?.children?.[1] as VNode | undefined;
+}
+
+function getClockNode(vtree: VNode) {
+  return getRightHeaderNode(vtree)?.children?.[1] as VNode | undefined;
 }
 
 function getScoreListNode(vtree: VNode) {

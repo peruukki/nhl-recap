@@ -26,6 +26,7 @@ $text-color-delay-3: $delay-large;
 $expand-delay-stagger: 1s;
 
 $expand-delay-last: calc(0.75s / $animation-speed);
+$expand-delay-after-last: calc(0.9s / $animation-speed);
 
 $fade-timing-function: ease-out;
 $focus-timing-function: cubic-bezier(0.14, 0.97, 0.29, 0.97);
@@ -102,9 +103,7 @@ $shadow-timing-function: ease-out;
   }
 }
 
-.expand--last {
-  $delay: $expand-delay-last;
-
+@mixin expand-with-delay($delay) {
   animation:
     $expand-duration $expand-timing-function expand-and-slide $delay,
     $fade-in-duration-fast ease-in fade-in $delay backwards;
@@ -112,6 +111,14 @@ $shadow-timing-function: ease-out;
   @media (prefers-reduced-motion) {
     animation: $fade-in-duration-fast ease-in fade-in $delay backwards;
   }
+}
+
+.expand--last {
+  @include expand-with-delay($expand-delay-last);
+}
+
+.expand--after-last {
+  @include expand-with-delay($expand-delay-after-last);
 }
 
 @keyframes expand-and-slide {

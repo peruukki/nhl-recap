@@ -9,7 +9,8 @@
   font-size: 0; // Remove extra height due to inline-block child, see https://ourcodeworld.com/articles/read/658/removing-whitespaces-between-inline-block-elements-with-css
 
   &--play,
-  &--pause {
+  &--pause,
+  &--skip-to-end {
     .visible-button {
       background-color: colors.$gray-semi-transparent;
       border-radius: 50%;
@@ -46,5 +47,9 @@
     cursor: default;
     opacity: 0;
     animation: animations.$fade-in-duration hidden;
+  }
+
+  &--skip-to-end {
+    margin-left: 1rem;
   }
 }

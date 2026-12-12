@@ -42,6 +42,14 @@
     }
   }
 
+  &__right {
+    @include base.stretch;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
   &__date {
     @include base.stretch;
 

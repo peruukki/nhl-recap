@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import xs, { type Stream } from 'xstream';
 
 import getGameDisplays$ from '../events/game-displays';
+import gameEvents from '../events/game-events';
 import type {
   GameDisplay,
   GameEvent,
@@ -34,6 +35,7 @@ type Actions = {
   date?: string;
   isPlaying$: Stream<boolean>;
   playbackHasStarted$: Stream<boolean>;
+  skipToEnd$: Stream<null>;
   status$: Stream<FetchStatus>;
   successApiResponse$: Stream<Scores>;
 };
@@ -145,8 +147,9 @@ function intent(
 
   const playClicks$ = DOM.select('.button--play').events('click').mapTo(true);
   const pauseClicks$ = DOM.select('.button--pause').events('click').mapTo(false);
+  const endClicks$ = DOM.select('.button--skip-to-end').events('click').mapTo(null);
   const isPlaying$ = xs.merge(playClicks$, pauseClicks$).startWith(false);
-  const playbackHasStarted$ = playClicks$.take(1);
+  const playbackHasStarted$ = xs.merge(playClicks$, endClicks$).mapTo(true).take(1);
 
   const getUnexpectedErrorMessage = () => {
     const baseMessage = 'Failed to fetch scores';
@@ -185,10 +188,11 @@ function intent(
     .debug(debugFn('status$'));
 
   return {
-    successApiResponse$,
     isPlaying$,
     playbackHasStarted$,
+    skipToEnd$: endClicks$,
     status$,
+    successApiResponse$,
   };
 }
 
@@ -197,9 +201,10 @@ function model(actions: Actions): Stream<State> {
   const scores$ = actions.successApiResponse$.startWith(initialState);
 
   const clock = Clock({
-    scores$: actions.successApiResponse$.map(({ games }) => games),
     isPlaying$: actions.isPlaying$,
     props$: xs.of({ interval: 20 }),
+    scores$: actions.successApiResponse$.map(({ games }) => games),
+    skipToEnd$: actions.skipToEnd$,
   });
 
   const gameUpdate$ = clock.events$
@@ -223,25 +228,56 @@ function model(actions: Actions): Stream<State> {
     },
   });
 
-  const initialGoals$ = scores$
-    .filter((scores) => scores.games.length > 0)
-    .map((scores) =>
-      Array.from<ArrayLike<never>, Goal[]>({ length: scores.games.length }, () => []),
-    );
+  // Clear any active game focus highlights since skipping bypasses individual game 'end' events
+  scores$
+    .map((scores) => actions.skipToEnd$.mapTo(scores))
+    .flatten()
+    .addListener({
+      next: (scores) => {
+        scores.games.forEach((_, gameIndex) => {
+          animations.stopGameHighlight(gameIndex);
+        });
+      },
+    });
+
   const goalUpdate$ = gameUpdate$.filter(
     (update): update is GameUpdateGoal => update.type === 'goal',
   );
-  const currentGoals$ = initialGoals$
-    .map((initialGameGoals) =>
-      goalUpdate$.fold(
-        (currentGoals, update) => [
-          ...currentGoals.slice(0, update.gameIndex),
-          currentGoals[update.gameIndex].concat(update.goal),
-          ...currentGoals.slice(update.gameIndex + 1),
-        ],
-        initialGameGoals,
-      ),
-    )
+  const currentGoals$ = scores$
+    .filter((scores) => scores.games.length > 0)
+    .map((scores) => {
+      const initialGameGoals = Array.from<ArrayLike<never>, Goal[]>(
+        { length: scores.games.length },
+        () => [],
+      );
+      const finalGameGoals = gameEvents(scores.games).reduce(
+        (goalsByGame, event) => {
+          if (event.type === 'game-update' && event.update.type === 'goal') {
+            const { gameIndex, goal } = event.update;
+            goalsByGame[gameIndex] = goalsByGame[gameIndex].concat(goal);
+          }
+          return goalsByGame;
+        },
+        Array.from<ArrayLike<never>, Goal[]>({ length: scores.games.length }, () => []),
+      );
+
+      return xs
+        .merge(
+          goalUpdate$.map((update) => ({ type: 'goal' as const, update })),
+          actions.skipToEnd$.mapTo({ type: 'skip' as const }),
+        )
+        .fold((currentGoals, action) => {
+          if (action.type === 'skip') {
+            return finalGameGoals;
+          }
+          const { gameIndex, goal } = action.update;
+          return [
+            ...currentGoals.slice(0, gameIndex),
+            currentGoals[gameIndex].concat(goal),
+            ...currentGoals.slice(gameIndex + 1),
+          ];
+        }, initialGameGoals);
+    })
     .flatten();
 
   const gameDisplays$ = getGameDisplays$(clock.events$, scores$);

@@ -3,17 +3,18 @@ import xs, { type Stream } from 'xstream';
 
 import { PERIOD_OVERTIME, PERIOD_SHOOTOUT } from '../events/constants';
 import gameEvents from '../events/game-events';
-import type { Game, GameEvent, GameEventClockTime, Period } from '../types';
+import type { Game, GameEvent, GameEventClockTime, PauseEvent, Period } from '../types';
 
 type Sources = {
-  scores$: Stream<Game[]>;
   isPlaying$: Stream<boolean>;
   props$: Stream<{ interval: number }>;
+  scores$: Stream<Game[]>;
+  skipToEnd$: Stream<null>;
 };
 
 type Sinks = {
-  events$: Stream<GameEvent>;
   DOM: Stream<VNode>;
+  events$: Stream<GameEvent>;
 };
 
 type Actions = Sources;
@@ -27,27 +28,53 @@ export default function Clock(sources: Sources): Sinks {
 }
 
 function intent(sources: Sources): Actions {
-  const { scores$, isPlaying$, props$ } = sources;
-  return { scores$, isPlaying$, props$ };
+  const { isPlaying$, props$, scores$, skipToEnd$ } = sources;
+  return { isPlaying$, props$, scores$, skipToEnd$ };
 }
 
 function model(actions: Actions): Stream<GameEvent> {
   const ticks$ = actions.props$.map((props) => xs.periodic(props.interval)).flatten();
-  const events$ = actions.scores$.map((scores) => gameEvents(scores));
-  const eventIndex$ = xs
-    .combine(actions.isPlaying$, ticks$)
-    .filter(([isPlaying]) => isPlaying)
-    .fold((acc) => acc + 1, -1)
-    .drop(1);
-  const eventsEnd$ = xs
-    .combine(events$, eventIndex$)
-    .filter(([events, eventIndex]) => eventIndex >= events.length);
+  const playingTicks$ = actions.isPlaying$
+    .map((isPlaying) => (isPlaying ? ticks$.mapTo({ type: 'tick' as const }) : xs.empty()))
+    .flatten();
+  const skips$ = actions.isPlaying$
+    .map((isPlaying) => actions.skipToEnd$.mapTo({ type: 'skip' as const, isPlaying }))
+    .flatten();
+  const step$ = xs.merge(playingTicks$, skips$);
 
-  return xs
-    .combine(events$, eventIndex$)
-    .endWhen(eventsEnd$)
-    .map(([events, eventIndex]) => events[eventIndex])
-    .filter<GameEvent>((event): event is GameEvent => event.type !== 'pause');
+  const events$ = actions.scores$.map((scores) => gameEvents(scores));
+
+  return events$
+    .map((events) => {
+      const preSummaryIndex = events.findIndex((event) => event.type === 'pre-summary');
+      const summaryIndex = events.findIndex((event) => event.type === 'summary');
+      const stepState$ = step$
+        .fold(
+          (state, step) => {
+            if (step.type === 'skip') {
+              if (preSummaryIndex === -1 || state.index >= preSummaryIndex) {
+                return { index: state.index, event: null };
+              }
+              const nextIndex =
+                !step.isPlaying && summaryIndex > preSummaryIndex
+                  ? summaryIndex - 1
+                  : preSummaryIndex;
+              return { index: nextIndex, event: events[preSummaryIndex] };
+            }
+            const nextIndex = state.index + 1;
+            return { index: nextIndex, event: events[nextIndex] ?? null };
+          },
+          { index: -1, event: null as GameEvent | PauseEvent | null },
+        )
+        .drop(1);
+      const eventsEnd$ = stepState$.filter(({ index }) => index >= events.length);
+
+      return stepState$
+        .endWhen(eventsEnd$)
+        .map(({ event }) => event)
+        .filter<GameEvent>((event): event is GameEvent => !!event && event.type !== 'pause');
+    })
+    .flatten();
 }
 
 function view(state$: Stream<GameEvent>) {

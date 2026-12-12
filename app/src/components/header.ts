@@ -14,6 +14,7 @@ type Props = {
 export default function Header({ clockVtree, date, event, haveGamesStarted, isPlaying }: Props) {
   const hasPlaybackStarted = !!event;
   const isFinished = event?.type === 'end';
+  const isAtEnd = !!event && ['pre-summary', 'summary', 'end'].includes(event.type);
   const buttonText = isPlaying ? 'Pause' : 'Play';
   const buttonType = isPlaying ? 'pause' : 'play';
   const showIcon = haveGamesStarted;
@@ -38,7 +39,24 @@ export default function Header({ clockVtree, date, event, haveGamesStarted, isPl
           ]),
         ],
       ),
-      !hasPlaybackStarted && date ? span('.header__date.fade-in', date.pretty) : clockVtree,
+      div('.header__right', [
+        button(
+          '.button.button--skip-to-end',
+          {
+            class: {
+              'expand--after-last': haveGamesStarted && !hasPlaybackStarted,
+              'button--hidden': !haveGamesStarted || isAtEnd,
+            },
+          },
+          [
+            span('.visible-button', [
+              haveGamesStarted ? Icon('skip', { isDecorative: true }) : null,
+              span('.visually-hidden', 'Skip to end'),
+            ]),
+          ],
+        ),
+        !hasPlaybackStarted && date ? span('.header__date.fade-in', date.pretty) : clockVtree,
+      ]),
     ]),
   );
 }
