@@ -27,6 +27,14 @@
     box-sizing: border-box;
   }
 
+  &__left {
+    @include base.stretch;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
   &__title {
     @include base.stretch;
 

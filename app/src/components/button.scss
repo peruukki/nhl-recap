@@ -13,6 +13,7 @@
   background-color: transparent;
   font-size: 0; // Remove extra height due to inline-block child, see https://ourcodeworld.com/articles/read/658/removing-whitespaces-between-inline-block-elements-with-css
 
+  &--back-to-start,
   &--play,
   &--pause,
   &--skip-to-end {
@@ -51,16 +52,28 @@
   &--hidden {
     cursor: default;
     opacity: 0;
+    pointer-events: none;
     animation: animations.$fade-in-duration hidden;
   }
 
+  &--back-to-start,
   &--skip-to-end {
-    margin-left: 1rem;
-
     .visible-button {
       width: 2.5rem;
       height: 2.5rem;
       padding: 0.2rem;
     }
+  }
+
+  &--back-to-start {
+    margin-right: 1rem;
+
+    .icon {
+      transform: scaleX(-1);
+    }
+  }
+
+  &--skip-to-end {
+    margin-left: 1rem;
   }
 }

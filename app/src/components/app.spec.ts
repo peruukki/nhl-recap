@@ -126,6 +126,43 @@ describe('app', () => {
     });
   });
 
+  it('should hide the back-to-start button initially and show it after skipping to the end', async () => {
+    nock(nhlScoreApiHost)
+      .get(nhlScoreApiPath)
+      .times(2) // Dunno why two HTTP requests are sent
+      .reply(200, apiResponse);
+
+    const endClick$ = xs.create<Event>();
+    const backToStartClick$ = xs.create<Event>();
+    const sinks = run(xs.of(nhlScoreApiUrl), { backToStartClick$, endClick$ });
+    let step = 0;
+
+    await assertStreamValues(
+      sinks.DOM.drop(dropCounts.scores)
+        .filter((vtree) => {
+          if (step === 0) {
+            expect(getBackToStartButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(true);
+            step = 1;
+            setTimeout(() => endClick$.shamefullySendNext({} as Event), 0);
+            return false;
+          }
+          if (step === 1 && getClockNode(vtree)?.sel === 'span.clock') {
+            expect(getBackToStartButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(false);
+            step = 2;
+            setTimeout(() => backToStartClick$.shamefullySendNext({} as Event), 0);
+            return false;
+          }
+          return step === 2 && getDateNode(vtree)?.sel === 'span.header__date.fade-in';
+        })
+        .take(1),
+      (vtree) => {
+        expect(getBackToStartButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(true);
+        expect(getPlayButtonNode(vtree)?.data?.class?.['button--play']).toBe(true);
+        expect(getEndButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(false);
+      },
+    );
+  });
+
   it('should skip to the end of playback when the end button is clicked', async () => {
     nock(nhlScoreApiHost)
       .get(nhlScoreApiPath)
@@ -242,7 +279,12 @@ describe('app', () => {
 
 function run(
   httpRequest$: Stream<string>,
-  options: { endClick$?: Stream<Event>; isOnline?: boolean; search?: string } = {
+  options: {
+    backToStartClick$?: Stream<Event>;
+    endClick$?: Stream<Event>;
+    isOnline?: boolean;
+    search?: string;
+  } = {
     isOnline: true,
     search: '',
   },
@@ -254,6 +296,7 @@ function run(
   } as Window;
   return app($window, { fetchStatusExitDurationMs: 0, fetchStatusShowDurationMs: 0 })({
     DOM: mockDOMSource({
+      '.button--back-to-start': { click: options.backToStartClick$ ?? xs.empty() },
       '.button--skip-to-end': { click: options.endClick$ ?? xs.empty() },
     }) as unknown as MainDOMSource,
     HTTP: driver(httpRequest$ as Stream<RequestInput | string>),
@@ -296,6 +339,14 @@ function getHeaderNode(vtree: VNode) {
 
 function getStatusNode(vtree: VNode) {
   return (vtree.children?.[1] as VNode | undefined)?.children?.[0] as VNode | undefined;
+}
+
+function getLeftHeaderNode(vtree: VNode) {
+  return getHeaderNode(vtree)?.children?.[0] as VNode | undefined;
+}
+
+function getBackToStartButtonNode(vtree: VNode) {
+  return getLeftHeaderNode(vtree)?.children?.[1] as VNode | undefined;
 }
 
 function getPlayButtonNode(vtree: VNode) {

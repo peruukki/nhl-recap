@@ -32,6 +32,7 @@ type Sinks = {
 };
 
 type Actions = {
+  backToStart$: Stream<null>;
   date?: string;
   isPlaying$: Stream<boolean>;
   playbackHasStarted$: Stream<boolean>;
@@ -147,8 +148,11 @@ function intent(
 
   const playClicks$ = DOM.select('.button--play').events('click').mapTo(true);
   const pauseClicks$ = DOM.select('.button--pause').events('click').mapTo(false);
+  const backToStartClicks$ = DOM.select('.button--back-to-start').events('click').mapTo(null);
   const endClicks$ = DOM.select('.button--skip-to-end').events('click').mapTo(null);
-  const isPlaying$ = xs.merge(playClicks$, pauseClicks$).startWith(false);
+  const isPlaying$ = xs
+    .merge(playClicks$, pauseClicks$, backToStartClicks$.mapTo(false))
+    .startWith(false);
   const playbackHasStarted$ = xs.merge(playClicks$, endClicks$).mapTo(true).take(1);
 
   const getUnexpectedErrorMessage = () => {
@@ -188,6 +192,7 @@ function intent(
     .debug(debugFn('status$'));
 
   return {
+    backToStart$: backToStartClicks$,
     isPlaying$,
     playbackHasStarted$,
     skipToEnd$: endClicks$,
@@ -201,6 +206,7 @@ function model(actions: Actions): Stream<State> {
   const scores$ = actions.successApiResponse$.startWith(initialState);
 
   const clock = Clock({
+    backToStart$: actions.backToStart$,
     isPlaying$: actions.isPlaying$,
     props$: xs.of({ interval: 20 }),
     scores$: actions.successApiResponse$.map(({ games }) => games),
@@ -208,7 +214,7 @@ function model(actions: Actions): Stream<State> {
   });
 
   const gameUpdate$ = clock.events$
-    .filter((event): event is GameEventGameUpdate => event.type === 'game-update')
+    .filter((event): event is GameEventGameUpdate => !!event && event.type === 'game-update')
     .map(({ update }) => update);
   gameUpdate$.addListener({
     next: (gameUpdate) => {
@@ -228,9 +234,9 @@ function model(actions: Actions): Stream<State> {
     },
   });
 
-  // Clear any active game focus highlights since skipping bypasses individual game 'end' events
+  // Clear any active game focus highlights since skipping/resetting bypasses individual game 'end' events
   scores$
-    .map((scores) => actions.skipToEnd$.mapTo(scores))
+    .map((scores) => xs.merge(actions.skipToEnd$, actions.backToStart$).mapTo(scores))
     .flatten()
     .addListener({
       next: (scores) => {
@@ -265,8 +271,12 @@ function model(actions: Actions): Stream<State> {
         .merge(
           goalUpdate$.map((update) => ({ type: 'goal' as const, update })),
           actions.skipToEnd$.mapTo({ type: 'skip' as const }),
+          actions.backToStart$.mapTo({ type: 'reset' as const }),
         )
         .fold((currentGoals, action) => {
+          if (action.type === 'reset') {
+            return initialGameGoals;
+          }
           if (action.type === 'skip') {
             return finalGameGoals;
           }

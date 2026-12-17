@@ -6,6 +6,7 @@ import gameEvents from '../events/game-events';
 import type { Game, GameEvent, GameEventClockTime, PauseEvent, Period } from '../types';
 
 type Sources = {
+  backToStart$: Stream<null>;
   isPlaying$: Stream<boolean>;
   props$: Stream<{ interval: number }>;
   scores$: Stream<Game[]>;
@@ -14,7 +15,7 @@ type Sources = {
 
 type Sinks = {
   DOM: Stream<VNode>;
-  events$: Stream<GameEvent>;
+  events$: Stream<GameEvent | null>;
 };
 
 type Actions = Sources;
@@ -28,11 +29,11 @@ export default function Clock(sources: Sources): Sinks {
 }
 
 function intent(sources: Sources): Actions {
-  const { isPlaying$, props$, scores$, skipToEnd$ } = sources;
-  return { isPlaying$, props$, scores$, skipToEnd$ };
+  const { backToStart$, isPlaying$, props$, scores$, skipToEnd$ } = sources;
+  return { backToStart$, isPlaying$, props$, scores$, skipToEnd$ };
 }
 
-function model(actions: Actions): Stream<GameEvent> {
+function model(actions: Actions): Stream<GameEvent | null> {
   const ticks$ = actions.props$.map((props) => xs.periodic(props.interval)).flatten();
   const playingTicks$ = actions.isPlaying$
     .map((isPlaying) => (isPlaying ? ticks$.mapTo({ type: 'tick' as const }) : xs.empty()))
@@ -48,37 +49,50 @@ function model(actions: Actions): Stream<GameEvent> {
     .map((events) => {
       const preSummaryIndex = events.findIndex((event) => event.type === 'pre-summary');
       const summaryIndex = events.findIndex((event) => event.type === 'summary');
-      const stepState$ = step$
-        .fold(
-          (state, step) => {
-            if (step.type === 'skip') {
-              if (preSummaryIndex === -1 || state.index >= preSummaryIndex) {
-                return { index: state.index, event: null };
-              }
-              const nextIndex =
-                !step.isPlaying && summaryIndex > preSummaryIndex
-                  ? summaryIndex - 1
-                  : preSummaryIndex;
-              return { index: nextIndex, event: events[preSummaryIndex] };
-            }
-            const nextIndex = state.index + 1;
-            return { index: nextIndex, event: events[nextIndex] ?? null };
-          },
-          { index: -1, event: null as GameEvent | PauseEvent | null },
-        )
-        .drop(1);
-      const eventsEnd$ = stepState$.filter(({ index }) => index >= events.length);
 
-      return stepState$
-        .endWhen(eventsEnd$)
-        .map(({ event }) => event)
-        .filter<GameEvent>((event): event is GameEvent => !!event && event.type !== 'pause');
+      return actions.backToStart$
+        .mapTo(true)
+        .startWith(false)
+        .map((isReset) => {
+          const stepState$ = step$
+            .fold(
+              (state, step) => {
+                if (step.type === 'skip') {
+                  if (preSummaryIndex === -1 || state.index >= preSummaryIndex) {
+                    return { index: state.index, event: null };
+                  }
+                  const nextIndex =
+                    !step.isPlaying && summaryIndex > preSummaryIndex
+                      ? summaryIndex - 1
+                      : preSummaryIndex;
+                  return { index: nextIndex, event: events[preSummaryIndex] };
+                }
+                const nextIndex = state.index + 1;
+                return { index: nextIndex, event: events[nextIndex] ?? null };
+              },
+              { index: -1, event: null as GameEvent | PauseEvent | null },
+            )
+            .drop(1);
+          const eventsEnd$ = stepState$.filter(({ index }) => index >= events.length);
+
+          const playbackEvents$ = stepState$
+            .endWhen(eventsEnd$)
+            .map(({ event }) => event)
+            .filter<GameEvent>((event): event is GameEvent => !!event && event.type !== 'pause')
+            .map<GameEvent | null>((event) => event);
+
+          return isReset ? playbackEvents$.startWith(null) : playbackEvents$;
+        })
+        .flatten();
     })
     .flatten();
 }
 
-function view(state$: Stream<GameEvent>) {
+function view(state$: Stream<GameEvent | null>) {
   return state$.map((event) => {
+    if (!event) {
+      return span('.clock');
+    }
     const isUpdateEvent = ['clock', 'game-update'].includes(event.type);
     const animationClass = isUpdateEvent ? '.fade-in-fast' : '';
     return span(`.clock${animationClass}`, [
