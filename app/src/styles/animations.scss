@@ -113,6 +113,10 @@ $shadow-timing-function: ease-out;
   }
 }
 
+.expand--immediate {
+  @include expand-with-delay(0s);
+}
+
 .expand--last {
   @include expand-with-delay($expand-delay-last);
 }

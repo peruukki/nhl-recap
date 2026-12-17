@@ -15,6 +15,7 @@ export default function Header({ clockVtree, date, event, haveGamesStarted, isPl
   const hasPlaybackStarted = !!event;
   const isFinished = event?.type === 'end';
   const isAtEnd = !!event && ['pre-summary', 'summary', 'end'].includes(event.type);
+  const showBackToStart = !!event && event.type !== 'start';
   const buttonText = isPlaying ? 'Pause' : 'Play';
   const buttonType = isPlaying ? 'pause' : 'play';
   const showIcon = haveGamesStarted;
@@ -28,7 +29,24 @@ export default function Header({ clockVtree, date, event, haveGamesStarted, isPl
   return header(
     '.header',
     div('.header__container', [
-      h1('.header__title', [span('.all-caps', 'NHL'), ' Recap']),
+      div('.header__left', [
+        h1('.header__title', [span('.all-caps', 'NHL'), ' Recap']),
+        button(
+          '.button.button--back-to-start',
+          {
+            class: {
+              'expand--immediate': showBackToStart,
+              'button--hidden': !showBackToStart,
+            },
+          },
+          [
+            span('.visible-button', [
+              haveGamesStarted ? Icon('skip', { isDecorative: true }) : null,
+              span('.visually-hidden', 'Back to start'),
+            ]),
+          ],
+        ),
+      ]),
       button(
         '.button.play-pause-button',
         { props: { ariaLive: 'polite' }, class: dynamicClassNames },
