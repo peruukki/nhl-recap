@@ -1,6 +1,10 @@
 const gameInFocusClass = 'in-focus';
 const gameInFrontClass = 'in-front';
 
+function prefersReducedMotion(): boolean {
+  return !window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+}
+
 function clearGameInFocus(element: HTMLElement): void {
   element.classList.remove(gameInFocusClass);
   // Keep element's "in front" styling until it's close to its normal position
@@ -42,8 +46,7 @@ function animateGame(element: HTMLElement, windowWidth: number, windowHeight: nu
 }
 
 function setGameInFocus(element: HTMLElement, windowWidth: number, windowHeight: number): void {
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!prefersReducedMotion) {
+  if (!prefersReducedMotion()) {
     animateGame(element, windowWidth, windowHeight);
     element.classList.add(gameInFrontClass);
   }
