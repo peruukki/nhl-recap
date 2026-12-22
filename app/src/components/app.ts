@@ -317,7 +317,7 @@ function model(actions: Actions): Stream<State> {
       games$,
       actions.isPlaying$,
       clock.DOM.startWith(span('.clock')),
-      clock.events$.startWith(null as unknown as GameEvent),
+      clock.events$.startWith(null),
     )
     .map<State>(
       ([[scores, currentGoals, gameDisplays, status], isPlaying, clockVtree, clockEvent]) => ({
