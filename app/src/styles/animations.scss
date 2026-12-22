@@ -92,24 +92,24 @@ $shadow-timing-function: ease-out;
           $animation-speed
       );
 
-      animation:
-        $expand-duration $expand-timing-function expand-and-slide $delay,
-        $fade-in-duration-fast ease-in fade-in $delay backwards;
+      animation: $fade-in-duration-fast ease-in fade-in $delay backwards;
 
-      @media (prefers-reduced-motion) {
-        animation: $fade-in-duration-fast ease-in fade-in $delay backwards;
+      @media (prefers-reduced-motion: no-preference) {
+        animation:
+          $expand-duration $expand-timing-function expand-and-slide $delay,
+          $fade-in-duration-fast ease-in fade-in $delay backwards;
       }
     }
   }
 }
 
 @mixin expand-with-delay($delay) {
-  animation:
-    $expand-duration $expand-timing-function expand-and-slide $delay,
-    $fade-in-duration-fast ease-in fade-in $delay backwards;
+  animation: $fade-in-duration-fast ease-in fade-in $delay backwards;
 
-  @media (prefers-reduced-motion) {
-    animation: $fade-in-duration-fast ease-in fade-in $delay backwards;
+  @media (prefers-reduced-motion: no-preference) {
+    animation:
+      $expand-duration $expand-timing-function expand-and-slide $delay,
+      $fade-in-duration-fast ease-in fade-in $delay backwards;
   }
 }
 

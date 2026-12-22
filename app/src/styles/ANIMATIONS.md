@@ -44,3 +44,4 @@ All animations are designed to respect the `prefers-reduced-motion` media query.
 
 - In CSS, complex transforms are often disabled or replaced with simple opacity fades.
 - In JS, coordinate-based animations are bypassed in favor of immediate state changes or basic fades.
+- Do not use `prefers-reduced-motion` directly. Instead, use `@media (prefers-reduced-motion: no-preference)` to apply animations only when the user has not indicated a preference for reduced motion. This errs on the safe side in case new values are introduced in the future for the `prefers-reduced-motion` media query.
