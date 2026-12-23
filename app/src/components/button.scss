@@ -15,7 +15,7 @@
 
   @media (prefers-reduced-motion: no-preference) {
     transform: translateY(0);
-    transition: transform animations.$slide-in-duration animations.$slide-timing-function;
+    transition: transform animations.$slide-in-duration animations.$slide-in-timing-function;
   }
 
   &--back-to-start,
@@ -61,7 +61,7 @@
 
     @media (prefers-reduced-motion: no-preference) {
       transform: translateY(-4rem);
-      transition: transform animations.$slide-out-duration animations.$slide-timing-function;
+      transition: transform animations.$slide-out-duration animations.$slide-out-timing-function;
     }
 
     .visible-button {

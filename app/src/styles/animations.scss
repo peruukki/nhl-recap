@@ -31,7 +31,8 @@ $fade-timing-function: ease-out;
 $focus-timing-function: cubic-bezier(0.14, 0.97, 0.29, 0.97);
 $expand-timing-function: $focus-timing-function;
 $height-timing-function: $focus-timing-function;
-$slide-timing-function: $focus-timing-function;
+$slide-in-timing-function: $focus-timing-function;
+$slide-out-timing-function: ease-in;
 $hover-timing-function: ease-out;
 $shadow-timing-function: ease-out;
 
