@@ -6,6 +6,8 @@ $fade-in-duration: calc(0.6s / $animation-speed);
 $fade-in-duration-fast: calc(0.3s / $animation-speed);
 $fade-in-duration-slow: calc(1s / $animation-speed);
 $fade-out-duration: calc(0.2s / $animation-speed);
+$slide-in-duration: calc(0.6s / $animation-speed);
+$slide-out-duration: calc(0.3s / $animation-speed);
 $expand-duration: calc(0.6s / $animation-speed);
 $focus-duration-enter: calc(1s / $animation-speed);
 $focus-duration-exit: calc(1s / $animation-speed);
@@ -25,13 +27,11 @@ $text-color-delay-3: $delay-large;
 // on them directly, but on the calculated values
 $expand-delay-stagger: 1s;
 
-$expand-delay-last: calc(0.75s / $animation-speed);
-$expand-delay-after-last: calc(0.9s / $animation-speed);
-
 $fade-timing-function: ease-out;
 $focus-timing-function: cubic-bezier(0.14, 0.97, 0.29, 0.97);
 $expand-timing-function: $focus-timing-function;
 $height-timing-function: $focus-timing-function;
+$slide-timing-function: $focus-timing-function;
 $hover-timing-function: ease-out;
 $shadow-timing-function: ease-out;
 
@@ -101,28 +101,6 @@ $shadow-timing-function: ease-out;
       }
     }
   }
-}
-
-@mixin expand-with-delay($delay) {
-  animation: $fade-in-duration-fast ease-in fade-in $delay backwards;
-
-  @media (prefers-reduced-motion: no-preference) {
-    animation:
-      $expand-duration $expand-timing-function expand-and-slide $delay,
-      $fade-in-duration-fast ease-in fade-in $delay backwards;
-  }
-}
-
-.expand--immediate {
-  @include expand-with-delay(0s);
-}
-
-.expand--last {
-  @include expand-with-delay($expand-delay-last);
-}
-
-.expand--after-last {
-  @include expand-with-delay($expand-delay-after-last);
 }
 
 @keyframes expand-and-slide {

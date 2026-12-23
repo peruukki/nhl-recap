@@ -1,6 +1,7 @@
 import { button, div, h1, header, span, type VNode } from '@cycle/dom';
 
 import type { GameEvent, Scores } from '../types';
+import type { InitialAnimation } from './app';
 import Icon from './icon';
 
 type Props = {
@@ -8,22 +9,31 @@ type Props = {
   date: Scores['date'];
   event: GameEvent | null;
   haveGamesStarted: boolean;
+  initialAnimation: InitialAnimation;
   isPlaying: boolean;
 };
 
-export default function Header({ clockVtree, date, event, haveGamesStarted, isPlaying }: Props) {
+export default function Header({
+  clockVtree,
+  date,
+  event,
+  haveGamesStarted,
+  initialAnimation,
+  isPlaying,
+}: Props) {
   const hasPlaybackStarted = !!event;
   const isFinished = event?.type === 'end';
   const isAtEnd = !!event && ['pre-summary', 'summary', 'end'].includes(event.type);
   const showBackToStart = !!event && event.type !== 'start';
+  const isPlayButtonHidden = !haveGamesStarted || isFinished || initialAnimation === 'initial';
+  const isSkipToEndButtonHidden = !haveGamesStarted || isAtEnd || initialAnimation === 'initial';
   const buttonText = isPlaying ? 'Pause' : 'Play';
   const buttonType = isPlaying ? 'pause' : 'play';
   const showIcon = haveGamesStarted;
 
   const dynamicClassNames = {
     [`button--${buttonType}`]: showIcon,
-    'expand--last': haveGamesStarted && !hasPlaybackStarted,
-    'button--hidden': isFinished,
+    'button--hidden': isPlayButtonHidden,
   };
 
   return header(
@@ -35,7 +45,6 @@ export default function Header({ clockVtree, date, event, haveGamesStarted, isPl
           '.button.button--back-to-start',
           {
             class: {
-              'expand--immediate': showBackToStart,
               'button--hidden': !showBackToStart,
             },
           },
@@ -62,8 +71,7 @@ export default function Header({ clockVtree, date, event, haveGamesStarted, isPl
           '.button.button--skip-to-end',
           {
             class: {
-              'expand--after-last': haveGamesStarted && !hasPlaybackStarted,
-              'button--hidden': !haveGamesStarted || isAtEnd,
+              'button--hidden': isSkipToEndButtonHidden,
             },
           },
           [

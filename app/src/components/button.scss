@@ -13,6 +13,11 @@
   background-color: transparent;
   font-size: 0; // Remove extra height due to inline-block child, see https://ourcodeworld.com/articles/read/658/removing-whitespaces-between-inline-block-elements-with-css
 
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0);
+    transition: transform animations.$slide-in-duration animations.$slide-timing-function;
+  }
+
   &--back-to-start,
   &--play,
   &--pause,
@@ -27,11 +32,11 @@
     display: inline-block;
     width: 3.5rem;
     height: 3.5rem;
+    opacity: 1;
     transition:
       color animations.$hover-duration animations.$hover-timing-function,
-      opacity animations.$fade-out-duration animations.$fade-timing-function;
+      opacity animations.$fade-in-duration-fast animations.$fade-timing-function;
     color: colors.$gray;
-    animation: animations.$fade-in-duration fade-in;
 
     &:hover {
       color: colors.$white;
@@ -54,8 +59,16 @@
   &--hidden {
     pointer-events: none;
 
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(-4rem);
+      transition: transform animations.$slide-out-duration animations.$slide-timing-function;
+    }
+
     .visible-button {
       opacity: 0;
+      transition:
+        color animations.$hover-duration animations.$hover-timing-function,
+        opacity animations.$fade-out-duration animations.$fade-timing-function;
     }
   }
 
@@ -78,5 +91,15 @@
 
   &--skip-to-end {
     margin-left: 1rem;
+
+    &:not(.button--hidden) {
+      @media (prefers-reduced-motion: no-preference) {
+        transition-delay: animations.$delay-small;
+      }
+
+      .visible-button {
+        transition-delay: 0s, animations.$delay-small;
+      }
+    }
   }
 }

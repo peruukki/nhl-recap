@@ -2,6 +2,7 @@ import { div, type MainDOMSource, main, span, type VNode } from '@cycle/dom';
 import type { HTTPSource, Response } from '@cycle/http';
 import classNames from 'classnames';
 import xs, { type Stream } from 'xstream';
+import dropRepeats from 'xstream/extra/dropRepeats';
 
 import getGameDisplays$ from '../events/game-displays';
 import gameEvents from '../events/game-events';
@@ -34,6 +35,7 @@ type Sinks = {
 type Actions = {
   backToStart$: Stream<null>;
   date?: string;
+  initialAnimation$: Stream<InitialAnimation>;
   isPlaying$: Stream<boolean>;
   playbackHasStarted$: Stream<boolean>;
   skipToEnd$: Stream<null>;
@@ -41,9 +43,12 @@ type Actions = {
   successApiResponse$: Stream<Scores>;
 };
 
+export type InitialAnimation = 'initial' | 'enter';
+
 type State = {
   scores: Scores;
   currentGoals: Goal[][];
+  initialAnimation: InitialAnimation;
   isPlaying: boolean;
   status: FetchStatus;
   clockVtree: VNode;
@@ -67,7 +72,10 @@ function isSuccessApiResponse(response: ApiResponse): response is ApiResponseSuc
 type Options = {
   fetchStatusExitDurationMs: number;
   fetchStatusShowDurationMs: number;
+  initialAnimationDelayMs?: number;
 };
+
+const defaultInitialAnimationDelayMs = 750;
 
 function parseSearchParams($window: Window) {
   const searchParams = new URLSearchParams($window.location.search);
@@ -191,8 +199,28 @@ function intent(
     .startWith({ state: 'fetching', messages: initialStatusMessages })
     .debug(debugFn('status$'));
 
+  const initialAnimationDelayMs = options.initialAnimationDelayMs ?? defaultInitialAnimationDelayMs;
+  const scoresReady$ = xs
+    .combine(successApiResponse$, status$)
+    .filter(([, status]) => status.state === 'done')
+    .take(1);
+  const initialAnimationTimeline$ = scoresReady$
+    .map(() =>
+      xs
+        .periodic(animations.getAnimationDuration(initialAnimationDelayMs))
+        .take(1)
+        .mapTo<InitialAnimation>('enter')
+        .endWhen(xs.merge(playbackHasStarted$, xs.never())),
+    )
+    .flatten();
+  const initialAnimation$ = xs
+    .merge(initialAnimationTimeline$, playbackHasStarted$.mapTo<InitialAnimation>('enter'))
+    .startWith('initial')
+    .debug(debugFn('initialAnimation$'));
+
   return {
     backToStart$: backToStartClicks$,
+    initialAnimation$,
     isPlaying$,
     playbackHasStarted$,
     skipToEnd$: endClicks$,
@@ -308,23 +336,33 @@ function model(actions: Actions): Stream<State> {
     )
     .debug(debugFn('games$'));
 
-  actions.isPlaying$.addListener({
+  // Skip repeat emissions (e.g., back-to-start while already paused) to avoid re-fading the same icon;
+  // applied here instead of on isPlaying$ to preserve its MemoryStream behavior for downstream consumers
+  actions.isPlaying$.compose(dropRepeats()).addListener({
     next: animations.highlightPlayPauseButtonChange,
   });
 
   return xs
     .combine(
       games$,
+      actions.initialAnimation$,
       actions.isPlaying$,
       clock.DOM.startWith(span('.clock')),
       clock.events$.startWith(null),
     )
     .map<State>(
-      ([[scores, currentGoals, gameDisplays, status], isPlaying, clockVtree, clockEvent]) => ({
+      ([
+        [scores, currentGoals, gameDisplays, status],
+        initialAnimation,
+        isPlaying,
+        clockVtree,
+        clockEvent,
+      ]) => ({
         scores,
         currentGoals,
         gameDisplays,
         status,
+        initialAnimation,
         isPlaying,
         clockVtree,
         event: clockEvent,
@@ -341,6 +379,7 @@ function view(state$: Stream<State>): Stream<VNode> {
     ({
       scores,
       currentGoals,
+      initialAnimation,
       isPlaying,
       status,
       clockVtree,
@@ -351,7 +390,14 @@ function view(state$: Stream<State>): Stream<VNode> {
       const showGamesLeft = shouldShowGamesLeft(scores.games);
 
       return div([
-        Header({ clockVtree, event, date: scores.date, haveGamesStarted, isPlaying }),
+        Header({
+          clockVtree,
+          date: scores.date,
+          event,
+          haveGamesStarted,
+          initialAnimation,
+          isPlaying,
+        }),
         main(
           renderScores({
             currentGoals,

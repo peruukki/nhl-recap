@@ -8,7 +8,13 @@ import { scoresAllRegularTime as apiResponse } from '../test/data';
 import { assertStreamValues } from '../test/test-utils';
 import app from './app';
 
-vi.mock(import('../utils/animations'));
+vi.mock(import('../utils/animations'), () => ({
+  getAnimationDuration: (durationMs: number) => durationMs,
+  highlightGame: vi.fn(),
+  highlightGoal: vi.fn(),
+  highlightPlayPauseButtonChange: vi.fn(),
+  stopGameHighlight: vi.fn(),
+}));
 
 const dropCounts = {
   finalStatusMessage: 1,
@@ -105,7 +111,30 @@ describe('app', () => {
     await assertStreamValues(sinks.DOM.drop(dropCounts.scores).take(1), (vtree) => {
       const playButtonNode = getPlayButtonNode(vtree);
       expect(playButtonNode?.sel).toEqual('button.button.play-pause-button');
+      expect(playButtonNode?.data?.class?.['button--hidden']).toBe(true);
     });
+  });
+
+  it('should reveal the play and skip-to-end buttons after the initial animation delay', async () => {
+    nock(nhlScoreApiHost)
+      .get(nhlScoreApiPath)
+      .times(2) // Dunno why two HTTP requests are sent
+      .reply(200, apiResponse);
+
+    const sinks = run(xs.of(nhlScoreApiUrl), {
+      initialAnimationDelayMs: 10,
+    });
+    const emissions: VNode[] = [];
+    await assertStreamValues(sinks.DOM.drop(dropCounts.scores).take(2), (vtree) => {
+      emissions.push(vtree);
+    });
+
+    const [initial, enter] = emissions;
+    expect(getPlayButtonNode(initial)?.data?.class?.['button--hidden']).toBe(true);
+    expect(getEndButtonNode(initial)?.data?.class?.['button--hidden']).toBe(true);
+
+    expect(getPlayButtonNode(enter)?.data?.class?.['button--hidden']).toBe(false);
+    expect(getEndButtonNode(enter)?.data?.class?.['button--hidden']).toBe(false);
   });
 
   it('should show an end button to the right of the play/pause button', async () => {
@@ -282,6 +311,7 @@ function run(
   options: {
     backToStartClick$?: Stream<Event>;
     endClick$?: Stream<Event>;
+    initialAnimationDelayMs?: number;
     isOnline?: boolean;
     search?: string;
   } = {
@@ -294,7 +324,11 @@ function run(
     location: { search: options.search ?? '' },
     navigator: { onLine: options.isOnline ?? true },
   } as Window;
-  return app($window, { fetchStatusExitDurationMs: 0, fetchStatusShowDurationMs: 0 })({
+  return app($window, {
+    fetchStatusExitDurationMs: 0,
+    fetchStatusShowDurationMs: 0,
+    initialAnimationDelayMs: options.initialAnimationDelayMs ?? 0,
+  })({
     DOM: mockDOMSource({
       '.button--back-to-start': { click: options.backToStartClick$ ?? xs.empty() },
       '.button--skip-to-end': { click: options.endClick$ ?? xs.empty() },
