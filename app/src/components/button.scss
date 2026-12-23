@@ -35,7 +35,7 @@
     opacity: 1;
     transition:
       color animations.$hover-duration animations.$hover-timing-function,
-      opacity animations.$fade-in-duration-fast animations.$fade-timing-function;
+      opacity animations.$fade-in-duration-fast animations.$fade-in-timing-function;
     color: colors.$gray;
 
     &:hover {
@@ -68,7 +68,7 @@
       opacity: 0;
       transition:
         color animations.$hover-duration animations.$hover-timing-function,
-        opacity animations.$fade-out-duration animations.$fade-timing-function;
+        opacity animations.$fade-out-duration animations.$fade-out-timing-function;
     }
   }
 

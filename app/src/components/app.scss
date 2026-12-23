@@ -9,7 +9,7 @@ main {
 .status {
   &__message {
     &.additional-message {
-      animation: animations.$fade-in-duration animations.$fade-timing-function 1s both fade-in;
+      animation: animations.$fade-in-duration animations.$fade-in-timing-function 1s both fade-in;
 
       &:nth-child(2) {
         margin-top: 0.5rem;
