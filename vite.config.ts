@@ -50,6 +50,9 @@ export default defineConfig({
     coverage: {
       exclude: ['service-worker/'],
     },
+    // Reuse workers across test files to avoid per-file startup overhead (~344ms each).
+    // Safe as long as tests don't leak global state or uncleaned mocks across files.
+    isolate: false,
     root: 'app/src',
   },
 });
