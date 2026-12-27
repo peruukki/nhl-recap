@@ -1,0 +1,74 @@
+import { button, div, span } from '@cycle/dom';
+
+import type { GameEvent } from '../types';
+import type { InitialAnimation } from './app';
+import Icon from './icon';
+
+type Props = {
+  event: GameEvent | null;
+  haveGamesStarted: boolean;
+  initialAnimation: InitialAnimation;
+  isPlaying: boolean;
+};
+
+export default function PlaybackControls({
+  event,
+  haveGamesStarted,
+  initialAnimation,
+  isPlaying,
+}: Props) {
+  const isFinished = event?.type === 'end';
+  const isAtEnd = !!event && ['pre-summary', 'summary', 'end'].includes(event.type);
+  const showBackToStart = !!event && event.type !== 'start';
+  const isPlayButtonHidden = !haveGamesStarted || isFinished || initialAnimation === 'initial';
+  const isSkipToEndButtonHidden = !haveGamesStarted || isAtEnd || initialAnimation === 'initial';
+  const buttonText = isPlaying ? 'Pause' : 'Play';
+  const buttonType = isPlaying ? 'pause' : 'play';
+  const showIcon = haveGamesStarted;
+
+  const dynamicClassNames = {
+    [`button--${buttonType}`]: showIcon,
+    'button--hidden': isPlayButtonHidden,
+  };
+
+  return div('.playback-controls', [
+    button(
+      '.button.button--back-to-start',
+      {
+        class: {
+          'button--hidden': !showBackToStart,
+        },
+      },
+      [
+        span('.visible-button', [
+          haveGamesStarted ? Icon('skip', { isDecorative: true }) : null,
+          span('.visually-hidden', 'Back to start'),
+        ]),
+      ],
+    ),
+    button(
+      '.button.play-pause-button',
+      { class: dynamicClassNames, props: { ariaLive: 'polite' } },
+      [
+        span('.visible-button', [
+          showIcon ? Icon(buttonType, { isDecorative: true }) : null,
+          span('.visually-hidden', buttonText),
+        ]),
+      ],
+    ),
+    button(
+      '.button.button--skip-to-end',
+      {
+        class: {
+          'button--hidden': isSkipToEndButtonHidden,
+        },
+      },
+      [
+        span('.visible-button', [
+          haveGamesStarted ? Icon('skip', { isDecorative: true }) : null,
+          span('.visually-hidden', 'Skip to end'),
+        ]),
+      ],
+    ),
+  ]);
+}

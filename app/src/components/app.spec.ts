@@ -375,16 +375,16 @@ function getStatusNode(vtree: VNode) {
   return (vtree.children?.[1] as VNode | undefined)?.children?.[0] as VNode | undefined;
 }
 
-function getLeftHeaderNode(vtree: VNode) {
-  return getHeaderNode(vtree)?.children?.[0] as VNode | undefined;
+function getPlaybackControlsNode(vtree: VNode) {
+  return getHeaderNode(vtree)?.children?.[1] as VNode | undefined;
 }
 
 function getBackToStartButtonNode(vtree: VNode) {
-  return getLeftHeaderNode(vtree)?.children?.[1] as VNode | undefined;
+  return getPlaybackControlsNode(vtree)?.children?.[0] as VNode | undefined;
 }
 
 function getPlayButtonNode(vtree: VNode) {
-  return getHeaderNode(vtree)?.children?.[1] as VNode | undefined;
+  return getPlaybackControlsNode(vtree)?.children?.[1] as VNode | undefined;
 }
 
 function getRightHeaderNode(vtree: VNode) {
@@ -392,15 +392,15 @@ function getRightHeaderNode(vtree: VNode) {
 }
 
 function getEndButtonNode(vtree: VNode) {
-  return getRightHeaderNode(vtree)?.children?.[0] as VNode | undefined;
+  return getPlaybackControlsNode(vtree)?.children?.[2] as VNode | undefined;
 }
 
 function getDateNode(vtree: VNode) {
-  return getRightHeaderNode(vtree)?.children?.[1] as VNode | undefined;
+  return getRightHeaderNode(vtree)?.children?.[0] as VNode | undefined;
 }
 
 function getClockNode(vtree: VNode) {
-  return getRightHeaderNode(vtree)?.children?.[1] as VNode | undefined;
+  return getRightHeaderNode(vtree)?.children?.[0] as VNode | undefined;
 }
 
 function getScoreListNode(vtree: VNode) {
