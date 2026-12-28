@@ -1,11 +1,13 @@
 // Color values
 $blue-dark: hsl(227deg, 77%, 25%);
 $blue-dark-semi-transparent: hsl(227deg, 77%, 25%, 0.5);
+$blue-dark-slightly-transparent: hsl(227deg, 77%, 25%, 0.75);
 $blue-light: hsl(226deg, 47%, 49%);
 $blue-light-semi-transparent: hsl(226deg, 47%, 49%, 0.5);
 $blue-medium: hsl(227deg, 51%, 38%);
 $gray: hsl(198deg, 16%, 84%);
 $gray-semi-transparent: rgb(0, 0, 0, 0.5);
+$gray-slightly-transparent: rgb(0, 0, 0, 0.75);
 $white: hsl(0deg, 0%, 97%);
 $yellow-dark: hsl(43deg, 96%, 58%);
 $yellow-medium: hsl(54deg, 100%, 67%);
@@ -17,7 +19,8 @@ $background-game-in-focus: $blue-dark;
 $background-link-hover: $blue-medium;
 $background-expandable: $blue-dark;
 $background-stats-panel: $blue-dark-semi-transparent;
-$background-header: $blue-dark-semi-transparent;
+$background-header: $blue-dark-slightly-transparent;
+$background-playback-controls: $gray-slightly-transparent;
 $background-secondary-panel: $blue-dark;
 
 // Foreground colors

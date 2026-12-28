@@ -1,5 +1,6 @@
 @use '../styles/animations';
 @use '../styles/colors';
+@use '../styles/sizes';
 
 .button {
   display: inline-flex;
@@ -23,7 +24,7 @@
   &--pause,
   &--skip-to-end {
     .visible-button {
-      background-color: colors.$gray-semi-transparent;
+      background-color: colors.$blue-medium;
       border-radius: 50%;
     }
   }
@@ -60,7 +61,7 @@
     pointer-events: none;
 
     @media (prefers-reduced-motion: no-preference) {
-      transform: translateY(-4rem);
+      transform: translateY(sizes.$playback-controls-height);
       transition: transform animations.$slide-out-duration animations.$slide-out-timing-function;
     }
 

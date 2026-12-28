@@ -20,8 +20,10 @@ export default function PlaybackControls({
   const isFinished = event?.type === 'end';
   const isAtEnd = !!event && ['pre-summary', 'summary', 'end'].includes(event.type);
   const showBackToStart = !!event && event.type !== 'start';
-  const isPlayButtonHidden = !haveGamesStarted || isFinished || initialAnimation === 'initial';
-  const isSkipToEndButtonHidden = !haveGamesStarted || isAtEnd || initialAnimation === 'initial';
+  const isControlsHidden = !haveGamesStarted || initialAnimation === 'initial';
+  const isButtonsHidden = !haveGamesStarted || initialAnimation !== 'enter-floating-content';
+  const isPlayButtonHidden = isButtonsHidden || isFinished;
+  const isSkipToEndButtonHidden = isButtonsHidden || isAtEnd;
   const buttonText = isPlaying ? 'Pause' : 'Play';
   const buttonType = isPlaying ? 'pause' : 'play';
   const showIcon = haveGamesStarted;
@@ -31,7 +33,7 @@ export default function PlaybackControls({
     'button--hidden': isPlayButtonHidden,
   };
 
-  return div('.playback-controls', [
+  return div('.playback-controls', { class: { 'playback-controls--hidden': isControlsHidden } }, [
     button(
       '.button.button--back-to-start',
       {

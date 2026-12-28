@@ -21,6 +21,7 @@ import { getGameAnimationIndexes, shouldShowGamesLeft } from '../utils/utils';
 import Clock from './clock';
 import Game from './game';
 import Header from './header';
+import PlaybackControls from './playback-controls';
 
 type Sources = {
   DOM: MainDOMSource;
@@ -43,7 +44,7 @@ type Actions = {
   successApiResponse$: Stream<Scores>;
 };
 
-export type InitialAnimation = 'initial' | 'enter';
+export type InitialAnimation = 'initial' | 'enter-floating-sections' | 'enter-floating-content';
 
 type State = {
   scores: Scores;
@@ -76,6 +77,7 @@ type Options = {
 };
 
 const defaultInitialAnimationDelayMs = 750;
+const controlsEnterLeadMs = 150;
 
 function parseSearchParams($window: Window) {
   const searchParams = new URLSearchParams($window.location.search);
@@ -200,6 +202,7 @@ function intent(
     .debug(debugFn('status$'));
 
   const initialAnimationDelayMs = options.initialAnimationDelayMs ?? defaultInitialAnimationDelayMs;
+  const controlsEnterDelayMs = Math.max(0, initialAnimationDelayMs - controlsEnterLeadMs);
   const scoresReady$ = xs
     .combine(successApiResponse$, status$)
     .filter(([, status]) => status.state === 'done')
@@ -207,14 +210,24 @@ function intent(
   const initialAnimationTimeline$ = scoresReady$
     .map(() =>
       xs
-        .periodic(animations.getAnimationDuration(initialAnimationDelayMs))
-        .take(1)
-        .mapTo<InitialAnimation>('enter')
+        .merge(
+          xs
+            .periodic(animations.getAnimationDuration(controlsEnterDelayMs))
+            .take(1)
+            .mapTo<InitialAnimation>('enter-floating-sections'),
+          xs
+            .periodic(animations.getAnimationDuration(initialAnimationDelayMs))
+            .take(1)
+            .mapTo<InitialAnimation>('enter-floating-content'),
+        )
         .endWhen(xs.merge(playbackHasStarted$, xs.never())),
     )
     .flatten();
   const initialAnimation$ = xs
-    .merge(initialAnimationTimeline$, playbackHasStarted$.mapTo<InitialAnimation>('enter'))
+    .merge(
+      initialAnimationTimeline$,
+      playbackHasStarted$.mapTo<InitialAnimation>('enter-floating-content'),
+    )
     .startWith('initial')
     .debug(debugFn('initialAnimation$'));
 
@@ -394,9 +407,6 @@ function view(state$: Stream<State>): Stream<VNode> {
           clockVtree,
           date: scores.date,
           event,
-          haveGamesStarted,
-          initialAnimation,
-          isPlaying,
         }),
         main(
           renderScores({
@@ -407,6 +417,7 @@ function view(state$: Stream<State>): Stream<VNode> {
             status,
           }),
         ),
+        PlaybackControls({ event, haveGamesStarted, initialAnimation, isPlaying }),
       ]);
     },
   );

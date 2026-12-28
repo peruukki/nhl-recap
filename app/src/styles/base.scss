@@ -1,5 +1,6 @@
 @use 'animations';
 @use 'colors';
+@use 'sizes';
 
 // Jost typeface: https://indestructibletype.com/Jost.html
 @font-face {
@@ -59,7 +60,7 @@ html {
 
 body {
   margin: 0;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: calc(0.5rem + sizes.$playback-controls-height);
   background-color: colors.$background-body;
   background-image: url('/ice.svg');
   color: colors.$color-main;

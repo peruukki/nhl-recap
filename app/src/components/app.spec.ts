@@ -125,14 +125,22 @@ describe('app', () => {
       initialAnimationDelayMs: 10,
     });
     const emissions: VNode[] = [];
-    await assertStreamValues(sinks.DOM.drop(dropCounts.scores).take(2), (vtree) => {
+    await assertStreamValues(sinks.DOM.drop(dropCounts.scores).take(3), (vtree) => {
       emissions.push(vtree);
     });
 
-    const [initial, enter] = emissions;
+    const [initial, enterControls, enter] = emissions;
+    expect(getPlaybackControlsNode(initial)?.data?.class?.['playback-controls--hidden']).toBe(true);
     expect(getPlayButtonNode(initial)?.data?.class?.['button--hidden']).toBe(true);
     expect(getEndButtonNode(initial)?.data?.class?.['button--hidden']).toBe(true);
 
+    expect(getPlaybackControlsNode(enterControls)?.data?.class?.['playback-controls--hidden']).toBe(
+      false,
+    );
+    expect(getPlayButtonNode(enterControls)?.data?.class?.['button--hidden']).toBe(true);
+    expect(getEndButtonNode(enterControls)?.data?.class?.['button--hidden']).toBe(true);
+
+    expect(getPlaybackControlsNode(enter)?.data?.class?.['playback-controls--hidden']).toBe(false);
     expect(getPlayButtonNode(enter)?.data?.class?.['button--hidden']).toBe(false);
     expect(getEndButtonNode(enter)?.data?.class?.['button--hidden']).toBe(false);
   });
@@ -376,7 +384,7 @@ function getStatusNode(vtree: VNode) {
 }
 
 function getPlaybackControlsNode(vtree: VNode) {
-  return getHeaderNode(vtree)?.children?.[1] as VNode | undefined;
+  return vtree.children?.[2] as VNode | undefined;
 }
 
 function getBackToStartButtonNode(vtree: VNode) {
@@ -388,7 +396,7 @@ function getPlayButtonNode(vtree: VNode) {
 }
 
 function getRightHeaderNode(vtree: VNode) {
-  return getHeaderNode(vtree)?.children?.[2] as VNode | undefined;
+  return getHeaderNode(vtree)?.children?.[1] as VNode | undefined;
 }
 
 function getEndButtonNode(vtree: VNode) {

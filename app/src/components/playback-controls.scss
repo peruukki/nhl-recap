@@ -1,4 +1,31 @@
+@use '../styles/animations';
+@use '../styles/colors';
+@use '../styles/sizes';
+
 .playback-controls {
   display: flex;
   align-items: center;
+  position: fixed;
+  bottom: calc(0.5rem + 0.4 * env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  padding: 0.4rem 0.6rem;
+  background-color: colors.$background-playback-controls;
+  border: 1px solid colors.$border-color-light;
+  border-radius: sizes.$floating-section-border-radius;
+  box-shadow: 0 4px 16px 0 colors.$color-shadow;
+  z-index: 2;
+  opacity: 1;
+  transition: opacity animations.$fade-in-duration-fast animations.$fade-in-timing-function;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      transform animations.$slide-in-duration animations.$slide-in-timing-function;
+  }
+
+  &--hidden {
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(-50%) translateY(4rem);
+  }
 }
