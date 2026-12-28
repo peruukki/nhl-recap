@@ -60,13 +60,17 @@ html {
 
 body {
   margin: 0;
-  padding-bottom: calc(0.5rem + sizes.$playback-controls-height);
+  padding-bottom: 0.5rem;
   background-color: colors.$background-body;
   background-image: url('/ice.svg');
   color: colors.$color-main;
   font-family: 'Jost', sans-serif;
   font-size: 1.6em;
   text-align: center;
+
+  &:has(.playback-controls:not(.playback-controls--hidden)) {
+    padding-bottom: calc(0.5rem + sizes.$playback-controls-height);
+  }
 }
 
 a {
