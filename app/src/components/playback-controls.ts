@@ -53,7 +53,9 @@ export default function PlaybackControls({
       { class: dynamicClassNames, props: { ariaLive: 'polite' } },
       [
         span('.visible-button', [
-          showIcon ? Icon(buttonType, { isDecorative: true }) : null,
+          ...(showIcon
+            ? [Icon('play', { isDecorative: true }), Icon('pause', { isDecorative: true })]
+            : []),
           span('.visually-hidden', buttonText),
         ]),
       ],

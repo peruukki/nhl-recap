@@ -84,13 +84,6 @@ function highlightLatestGoalChange(gameIndex: number): void {
   }
 }
 
-export function highlightPlayPauseButtonChange(): void {
-  const element = document.querySelector('.play-pause-button .icon');
-  if (element) {
-    element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
-  }
-}
-
 const getAnimationSpeed = () =>
   Number(getComputedStyle(document.documentElement).getPropertyValue('--animation-speed') || '1');
 

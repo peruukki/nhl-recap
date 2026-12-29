@@ -2,7 +2,6 @@ import { div, type MainDOMSource, main, span, type VNode } from '@cycle/dom';
 import type { HTTPSource, Response } from '@cycle/http';
 import classNames from 'classnames';
 import xs, { type Stream } from 'xstream';
-import dropRepeats from 'xstream/extra/dropRepeats';
 
 import getGameDisplays$ from '../events/game-displays';
 import gameEvents from '../events/game-events';
@@ -348,12 +347,6 @@ function model(actions: Actions): Stream<State> {
           : [{ games: [] }, [], [], status],
     )
     .debug(debugFn('games$'));
-
-  // Skip repeat emissions (e.g., back-to-start while already paused) to avoid re-fading the same icon;
-  // applied here instead of on isPlaying$ to preserve its MemoryStream behavior for downstream consumers
-  actions.isPlaying$.compose(dropRepeats()).addListener({
-    next: animations.highlightPlayPauseButtonChange,
-  });
 
   return xs
     .combine(

@@ -31,6 +31,24 @@
     }
   }
 
+  &.play-pause-button {
+    .visible-button {
+      position: relative;
+    }
+
+    .icon {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+    }
+
+    &.button--play .icon--play,
+    &.button--pause .icon--pause {
+      opacity: 1;
+      transition: opacity animations.$fade-in-duration-fast animations.$fade-in-timing-function;
+    }
+  }
+
   .visible-button {
     display: inline-block;
     width: 3.5rem;
