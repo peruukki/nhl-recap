@@ -8,6 +8,8 @@ import type { Game, GameEvent, GameEventClockTime, PauseEvent, Period } from '..
 type Sources = {
   backToStart$: Stream<null>;
   isPlaying$: Stream<boolean>;
+  nextPeriod$: Stream<null>;
+  previousPeriod$: Stream<null>;
   props$: Stream<{ interval: number }>;
   scores$: Stream<Game[]>;
   skipToEnd$: Stream<null>;
@@ -20,6 +22,12 @@ type Sinks = {
 
 type Actions = Sources;
 
+type StepState = {
+  event: GameEvent | PauseEvent | null;
+  index: number;
+  visibleIndex: number;
+};
+
 export default function Clock(sources: Sources): Sinks {
   const state$ = model(intent(sources));
   return {
@@ -29,8 +37,9 @@ export default function Clock(sources: Sources): Sinks {
 }
 
 function intent(sources: Sources): Actions {
-  const { backToStart$, isPlaying$, props$, scores$, skipToEnd$ } = sources;
-  return { backToStart$, isPlaying$, props$, scores$, skipToEnd$ };
+  const { backToStart$, isPlaying$, nextPeriod$, previousPeriod$, props$, scores$, skipToEnd$ } =
+    sources;
+  return { backToStart$, isPlaying$, nextPeriod$, previousPeriod$, props$, scores$, skipToEnd$ };
 }
 
 function model(actions: Actions): Stream<GameEvent | null> {
@@ -41,45 +50,85 @@ function model(actions: Actions): Stream<GameEvent | null> {
   const skips$ = actions.isPlaying$
     .map((isPlaying) => actions.skipToEnd$.mapTo({ type: 'skip' as const, isPlaying }))
     .flatten();
-  const step$ = xs.merge(playingTicks$, skips$);
+  const nextPeriods$ = actions.isPlaying$
+    .map((isPlaying) => actions.nextPeriod$.mapTo({ type: 'next-period' as const, isPlaying }))
+    .flatten();
+  const previousPeriods$ = actions.previousPeriod$.mapTo({ type: 'previous-period' as const });
+  const step$ = xs.merge(playingTicks$, skips$, nextPeriods$, previousPeriods$);
 
   const events$ = actions.scores$.map((scores) => gameEvents(scores));
 
   return events$
     .map((events) => {
+      const periodEndIndexes = events.reduce<number[]>((indexes, event, index) => {
+        if (event.type === 'period-end') {
+          indexes.push(index);
+        }
+        return indexes;
+      }, []);
       const preSummaryIndex = events.findIndex((event) => event.type === 'pre-summary');
       const summaryIndex = events.findIndex((event) => event.type === 'summary');
+
+      const skipToEndState = (state: StepState, isPlaying: boolean): StepState => {
+        if (preSummaryIndex === -1 || state.index >= preSummaryIndex) {
+          return { ...state, event: null };
+        }
+        const nextIndex =
+          !isPlaying && summaryIndex > preSummaryIndex ? summaryIndex - 1 : preSummaryIndex;
+        return { event: events[preSummaryIndex], index: nextIndex, visibleIndex: preSummaryIndex };
+      };
 
       return actions.backToStart$
         .mapTo(true)
         .startWith(false)
         .map((isReset) => {
-          const stepState$ = step$
+          const playbackEvents$ = step$
             .fold(
-              (state, step) => {
+              (state, step): StepState => {
                 if (step.type === 'skip') {
-                  if (preSummaryIndex === -1 || state.index >= preSummaryIndex) {
-                    return { index: state.index, event: null };
+                  return skipToEndState(state, step.isPlaying);
+                }
+                if (step.type === 'next-period') {
+                  const nextPeriodEndIndex = periodEndIndexes.find((index) => index > state.index);
+                  if (nextPeriodEndIndex === undefined) {
+                    return skipToEndState(state, step.isPlaying);
                   }
-                  const nextIndex =
-                    !step.isPlaying && summaryIndex > preSummaryIndex
-                      ? summaryIndex - 1
-                      : preSummaryIndex;
-                  return { index: nextIndex, event: events[preSummaryIndex] };
+                  return {
+                    event: events[nextPeriodEndIndex],
+                    index: nextPeriodEndIndex,
+                    visibleIndex: nextPeriodEndIndex,
+                  };
+                }
+                if (step.type === 'previous-period') {
+                  const previousPeriodEndIndex = [...periodEndIndexes]
+                    .reverse()
+                    .find((index) => index < state.visibleIndex);
+                  if (previousPeriodEndIndex === undefined) {
+                    return { event: null, index: -1, visibleIndex: -1 };
+                  }
+                  return {
+                    event: events[previousPeriodEndIndex],
+                    index: previousPeriodEndIndex,
+                    visibleIndex: previousPeriodEndIndex,
+                  };
                 }
                 const nextIndex = state.index + 1;
-                return { index: nextIndex, event: events[nextIndex] ?? null };
+                if (nextIndex >= events.length) {
+                  return { ...state, event: null };
+                }
+                const nextEvent = events[nextIndex] ?? null;
+                return {
+                  event: nextEvent,
+                  index: nextIndex,
+                  visibleIndex:
+                    nextEvent && nextEvent.type !== 'pause' ? nextIndex : state.visibleIndex,
+                };
               },
-              { index: -1, event: null as GameEvent | PauseEvent | null },
+              { event: null, index: -1, visibleIndex: -1 } as StepState,
             )
-            .drop(1);
-          const eventsEnd$ = stepState$.filter(({ index }) => index >= events.length);
-
-          const playbackEvents$ = stepState$
-            .endWhen(eventsEnd$)
-            .map(({ event }) => event)
-            .filter<GameEvent>((event): event is GameEvent => !!event && event.type !== 'pause')
-            .map<GameEvent | null>((event) => event);
+            .drop(1)
+            .filter(({ event, index }) => (!!event && event.type !== 'pause') || index === -1)
+            .map<GameEvent | null>(({ event }) => (event && event.type !== 'pause' ? event : null));
 
           return isReset ? playbackEvents$.startWith(null) : playbackEvents$;
         })

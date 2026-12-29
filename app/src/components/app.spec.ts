@@ -132,16 +132,19 @@ describe('app', () => {
     const [initial, enterControls, enter] = emissions;
     expect(getPlaybackControlsNode(initial)?.data?.class?.['playback-controls--hidden']).toBe(true);
     expect(getPlayButtonNode(initial)?.data?.class?.['button--hidden']).toBe(true);
+    expect(getNextPeriodButtonNode(initial)?.data?.class?.['button--hidden']).toBe(true);
     expect(getEndButtonNode(initial)?.data?.class?.['button--hidden']).toBe(true);
 
     expect(getPlaybackControlsNode(enterControls)?.data?.class?.['playback-controls--hidden']).toBe(
       false,
     );
     expect(getPlayButtonNode(enterControls)?.data?.class?.['button--hidden']).toBe(true);
+    expect(getNextPeriodButtonNode(enterControls)?.data?.class?.['button--hidden']).toBe(true);
     expect(getEndButtonNode(enterControls)?.data?.class?.['button--hidden']).toBe(true);
 
     expect(getPlaybackControlsNode(enter)?.data?.class?.['playback-controls--hidden']).toBe(false);
     expect(getPlayButtonNode(enter)?.data?.class?.['button--hidden']).toBe(false);
+    expect(getNextPeriodButtonNode(enter)?.data?.class?.['button--hidden']).toBe(false);
     expect(getEndButtonNode(enter)?.data?.class?.['button--hidden']).toBe(false);
   });
 
@@ -158,7 +161,7 @@ describe('app', () => {
       const visibleButton = endButtonNode?.children?.[0] as VNode | undefined;
       expect(visibleButton?.sel).toEqual('span.visible-button');
       expect((visibleButton?.children?.[0] as VNode | undefined)?.sel).toEqual(
-        'div.icon.icon--skip',
+        'div.icon.icon--skipToEnd',
       );
     });
   });
@@ -179,12 +182,14 @@ describe('app', () => {
         .filter((vtree) => {
           if (step === 0) {
             expect(getBackToStartButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(true);
+            expect(getPreviousPeriodButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(true);
             step = 1;
             setTimeout(() => endClick$.shamefullySendNext({} as Event), 0);
             return false;
           }
           if (step === 1 && getClockNode(vtree)?.sel === 'span.clock') {
             expect(getBackToStartButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(false);
+            expect(getPreviousPeriodButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(false);
             step = 2;
             setTimeout(() => backToStartClick$.shamefullySendNext({} as Event), 0);
             return false;
@@ -194,7 +199,9 @@ describe('app', () => {
         .take(1),
       (vtree) => {
         expect(getBackToStartButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(true);
+        expect(getPreviousPeriodButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(true);
         expect(getPlayButtonNode(vtree)?.data?.class?.['button--play']).toBe(true);
+        expect(getNextPeriodButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(false);
         expect(getEndButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(false);
       },
     );
@@ -225,10 +232,55 @@ describe('app', () => {
         expect(playButtonNode?.data?.class?.['button--play']).toBe(true);
         const endButtonNode = getEndButtonNode(vtree);
         expect(endButtonNode?.data?.class?.['button--hidden']).toBe(true);
+        const nextPeriodButtonNode = getNextPeriodButtonNode(vtree);
+        expect(nextPeriodButtonNode?.data?.class?.['button--hidden']).toBe(true);
         const clockNode = getClockNode(vtree);
         expect(clockNode?.sel).toEqual('span.clock');
         const periodNode = clockNode?.children?.[0] as VNode | undefined;
         expect(periodNode?.children?.[0]).toEqual(span('.fade-in-fast', 'Final'));
+      },
+    );
+  });
+
+  it('should skip to the next and previous period-end events when the period buttons are clicked', async () => {
+    nock(nhlScoreApiHost)
+      .get(nhlScoreApiPath)
+      .times(2) // Dunno why two HTTP requests are sent
+      .reply(200, apiResponse);
+
+    const nextPeriodClick$ = xs.create<Event>();
+    const previousPeriodClick$ = xs.create<Event>();
+    const sinks = run(xs.of(nhlScoreApiUrl), { nextPeriodClick$, previousPeriodClick$ });
+    let step = 0;
+
+    await assertStreamValues(
+      sinks.DOM.drop(dropCounts.scores)
+        .filter((vtree) => {
+          if (step === 0) {
+            expect(getPreviousPeriodButtonNode(vtree)?.sel).toEqual(
+              'button.button.button--previous-period',
+            );
+            expect(getNextPeriodButtonNode(vtree)?.sel).toEqual(
+              'button.button.button--next-period',
+            );
+            step = 1;
+            setTimeout(() => nextPeriodClick$.shamefullySendNext({} as Event), 0);
+            return false;
+          }
+          if (step === 1 && getClockNode(vtree)?.sel === 'span.clock') {
+            const periodNode = getClockNode(vtree)?.children?.[0] as VNode | undefined;
+            expect(periodNode?.children?.[0]).toEqual(span('.fade-in', 'End of 1st'));
+            expect(getPreviousPeriodButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(false);
+            step = 2;
+            setTimeout(() => previousPeriodClick$.shamefullySendNext({} as Event), 0);
+            return false;
+          }
+          return step === 2 && getDateNode(vtree)?.sel === 'span.header__date.fade-in';
+        })
+        .take(1),
+      (vtree) => {
+        expect(getPreviousPeriodButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(true);
+        expect(getNextPeriodButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(false);
       },
     );
   });
@@ -321,6 +373,8 @@ function run(
     endClick$?: Stream<Event>;
     initialAnimationDelayMs?: number;
     isOnline?: boolean;
+    nextPeriodClick$?: Stream<Event>;
+    previousPeriodClick$?: Stream<Event>;
     search?: string;
   } = {
     isOnline: true,
@@ -339,6 +393,8 @@ function run(
   })({
     DOM: mockDOMSource({
       '.button--back-to-start': { click: options.backToStartClick$ ?? xs.empty() },
+      '.button--next-period': { click: options.nextPeriodClick$ ?? xs.empty() },
+      '.button--previous-period': { click: options.previousPeriodClick$ ?? xs.empty() },
       '.button--skip-to-end': { click: options.endClick$ ?? xs.empty() },
     }) as unknown as MainDOMSource,
     HTTP: driver(httpRequest$ as Stream<RequestInput | string>),
@@ -391,8 +447,16 @@ function getBackToStartButtonNode(vtree: VNode) {
   return getPlaybackControlsNode(vtree)?.children?.[0] as VNode | undefined;
 }
 
-function getPlayButtonNode(vtree: VNode) {
+function getPreviousPeriodButtonNode(vtree: VNode) {
   return getPlaybackControlsNode(vtree)?.children?.[1] as VNode | undefined;
+}
+
+function getPlayButtonNode(vtree: VNode) {
+  return getPlaybackControlsNode(vtree)?.children?.[2] as VNode | undefined;
+}
+
+function getNextPeriodButtonNode(vtree: VNode) {
+  return getPlaybackControlsNode(vtree)?.children?.[3] as VNode | undefined;
 }
 
 function getRightHeaderNode(vtree: VNode) {
@@ -400,7 +464,7 @@ function getRightHeaderNode(vtree: VNode) {
 }
 
 function getEndButtonNode(vtree: VNode) {
-  return getPlaybackControlsNode(vtree)?.children?.[2] as VNode | undefined;
+  return getPlaybackControlsNode(vtree)?.children?.[4] as VNode | undefined;
 }
 
 function getDateNode(vtree: VNode) {

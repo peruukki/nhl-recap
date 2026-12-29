@@ -43,8 +43,22 @@ export default function PlaybackControls({
       },
       [
         span('.visible-button', [
-          haveGamesStarted ? Icon('skip', { isDecorative: true }) : null,
+          haveGamesStarted ? Icon('skipToEnd', { isDecorative: true }) : null,
           span('.visually-hidden', 'Back to start'),
+        ]),
+      ],
+    ),
+    button(
+      '.button.button--previous-period',
+      {
+        class: {
+          'button--hidden': !showBackToStart,
+        },
+      },
+      [
+        span('.visible-button', [
+          haveGamesStarted ? Icon('skip', { isDecorative: true }) : null,
+          span('.visually-hidden', 'Previous period'),
         ]),
       ],
     ),
@@ -61,7 +75,7 @@ export default function PlaybackControls({
       ],
     ),
     button(
-      '.button.button--skip-to-end',
+      '.button.button--next-period',
       {
         class: {
           'button--hidden': isSkipToEndButtonHidden,
@@ -70,6 +84,20 @@ export default function PlaybackControls({
       [
         span('.visible-button', [
           haveGamesStarted ? Icon('skip', { isDecorative: true }) : null,
+          span('.visually-hidden', 'Next period'),
+        ]),
+      ],
+    ),
+    button(
+      '.button.button--skip-to-end',
+      {
+        class: {
+          'button--hidden': isSkipToEndButtonHidden,
+        },
+      },
+      [
+        span('.visible-button', [
+          haveGamesStarted ? Icon('skipToEnd', { isDecorative: true }) : null,
           span('.visually-hidden', 'Skip to end'),
         ]),
       ],

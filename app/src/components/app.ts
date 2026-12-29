@@ -5,14 +5,7 @@ import xs, { type Stream } from 'xstream';
 
 import getGameDisplays$ from '../events/game-displays';
 import gameEvents from '../events/game-events';
-import type {
-  GameDisplay,
-  GameEvent,
-  GameEventGameUpdate,
-  GameUpdateGoal,
-  Goal,
-  Scores,
-} from '../types';
+import type { GameDisplay, GameEvent, GameEventGameUpdate, Goal, Period, Scores } from '../types';
 import * as animations from '../utils/animations';
 import { debugFn } from '../utils/debug';
 import { delayAtLeast } from '../utils/delay';
@@ -37,7 +30,9 @@ type Actions = {
   date?: string;
   initialAnimation$: Stream<InitialAnimation>;
   isPlaying$: Stream<boolean>;
+  nextPeriod$: Stream<null>;
   playbackHasStarted$: Stream<boolean>;
+  previousPeriod$: Stream<null>;
   skipToEnd$: Stream<null>;
   status$: Stream<FetchStatus>;
   successApiResponse$: Stream<Scores>;
@@ -159,10 +154,15 @@ function intent(
   const pauseClicks$ = DOM.select('.button--pause').events('click').mapTo(false);
   const backToStartClicks$ = DOM.select('.button--back-to-start').events('click').mapTo(null);
   const endClicks$ = DOM.select('.button--skip-to-end').events('click').mapTo(null);
+  const nextPeriodClicks$ = DOM.select('.button--next-period').events('click').mapTo(null);
+  const previousPeriodClicks$ = DOM.select('.button--previous-period').events('click').mapTo(null);
   const isPlaying$ = xs
     .merge(playClicks$, pauseClicks$, backToStartClicks$.mapTo(false))
     .startWith(false);
-  const playbackHasStarted$ = xs.merge(playClicks$, endClicks$).mapTo(true).take(1);
+  const playbackHasStarted$ = xs
+    .merge(playClicks$, endClicks$, nextPeriodClicks$)
+    .mapTo(true)
+    .take(1);
 
   const getUnexpectedErrorMessage = () => {
     const baseMessage = 'Failed to fetch scores';
@@ -234,7 +234,9 @@ function intent(
     backToStart$: backToStartClicks$,
     initialAnimation$,
     isPlaying$,
+    nextPeriod$: nextPeriodClicks$,
     playbackHasStarted$,
+    previousPeriod$: previousPeriodClicks$,
     skipToEnd$: endClicks$,
     status$,
     successApiResponse$,
@@ -248,6 +250,8 @@ function model(actions: Actions): Stream<State> {
   const clock = Clock({
     backToStart$: actions.backToStart$,
     isPlaying$: actions.isPlaying$,
+    nextPeriod$: actions.nextPeriod$,
+    previousPeriod$: actions.previousPeriod$,
     props$: xs.of({ interval: 20 }),
     scores$: actions.successApiResponse$.map(({ games }) => games),
     skipToEnd$: actions.skipToEnd$,
@@ -276,7 +280,16 @@ function model(actions: Actions): Stream<State> {
 
   // Clear any active game focus highlights since skipping/resetting bypasses individual game 'end' events
   scores$
-    .map((scores) => xs.merge(actions.skipToEnd$, actions.backToStart$).mapTo(scores))
+    .map((scores) =>
+      xs
+        .merge(
+          actions.backToStart$,
+          actions.nextPeriod$,
+          actions.previousPeriod$,
+          actions.skipToEnd$,
+        )
+        .mapTo(scores),
+    )
     .flatten()
     .addListener({
       next: (scores) => {
@@ -286,9 +299,6 @@ function model(actions: Actions): Stream<State> {
       },
     });
 
-  const goalUpdate$ = gameUpdate$.filter(
-    (update): update is GameUpdateGoal => update.type === 'goal',
-  );
   const currentGoals$ = scores$
     .filter((scores) => scores.games.length > 0)
     .map((scores) => {
@@ -296,37 +306,44 @@ function model(actions: Actions): Stream<State> {
         { length: scores.games.length },
         () => [],
       );
-      const finalGameGoals = gameEvents(scores.games).reduce(
-        (goalsByGame, event) => {
-          if (event.type === 'game-update' && event.update.type === 'goal') {
-            const { gameIndex, goal } = event.update;
-            goalsByGame[gameIndex] = goalsByGame[gameIndex].concat(goal);
-          }
-          return goalsByGame;
-        },
-        Array.from<ArrayLike<never>, Goal[]>({ length: scores.games.length }, () => []),
+      const goalsByGame = Array.from<ArrayLike<never>, Goal[]>(
+        { length: scores.games.length },
+        () => [],
       );
+      const goalsByPeriodEnd = new Map<Period, Goal[][]>();
+      gameEvents(scores.games).forEach((event) => {
+        if (event.type === 'game-update' && event.update.type === 'goal') {
+          const { gameIndex, goal } = event.update;
+          goalsByGame[gameIndex] = goalsByGame[gameIndex].concat(goal);
+        } else if (event.type === 'period-end') {
+          goalsByPeriodEnd.set(
+            event.period,
+            goalsByGame.map((gameGoals) => [...gameGoals]),
+          );
+        }
+      });
+      const finalGameGoals = goalsByGame;
 
-      return xs
-        .merge(
-          goalUpdate$.map((update) => ({ type: 'goal' as const, update })),
-          actions.skipToEnd$.mapTo({ type: 'skip' as const }),
-          actions.backToStart$.mapTo({ type: 'reset' as const }),
-        )
-        .fold((currentGoals, action) => {
-          if (action.type === 'reset') {
-            return initialGameGoals;
-          }
-          if (action.type === 'skip') {
-            return finalGameGoals;
-          }
-          const { gameIndex, goal } = action.update;
+      return clock.events$.fold((currentGoals, event) => {
+        if (!event) {
+          return initialGameGoals;
+        }
+        if (event.type === 'period-end') {
+          return goalsByPeriodEnd.get(event.period) ?? currentGoals;
+        }
+        if (event.type === 'pre-summary') {
+          return finalGameGoals;
+        }
+        if (event.type === 'game-update' && event.update.type === 'goal') {
+          const { gameIndex, goal } = event.update;
           return [
             ...currentGoals.slice(0, gameIndex),
             currentGoals[gameIndex].concat(goal),
             ...currentGoals.slice(gameIndex + 1),
           ];
-        }, initialGameGoals);
+        }
+        return currentGoals;
+      }, initialGameGoals);
     })
     .flatten();
 

@@ -15,6 +15,7 @@ import playoffSpotFar from './playoff-spot-far.svg?raw';
 import playoffSpotIn from './playoff-spot-in.svg?raw';
 import playoffSpotSafe from './playoff-spot-safe.svg?raw';
 import skip from './skip.svg?raw';
+import skipToEnd from './skip-to-end.svg?raw';
 
 const icons = {
   cold1,
@@ -31,6 +32,7 @@ const icons = {
   playoffSpotIn,
   playoffSpotSafe,
   skip,
+  skipToEnd,
 };
 
 /**

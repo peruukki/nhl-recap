@@ -22,8 +22,10 @@
   }
 
   &--back-to-start,
-  &--play,
+  &--next-period,
   &--pause,
+  &--play,
+  &--previous-period,
   &--skip-to-end {
     .visible-button {
       background-color: colors.$blue-medium;
@@ -32,6 +34,8 @@
   }
 
   &.play-pause-button {
+    margin: 0 1.25rem;
+
     .visible-button {
       position: relative;
     }
@@ -87,6 +91,8 @@
   }
 
   &--back-to-start,
+  &--next-period,
+  &--previous-period,
   &--skip-to-end {
     .visible-button {
       width: 2.5rem;
@@ -95,17 +101,15 @@
     }
   }
 
-  &--back-to-start {
-    margin-right: 1rem;
-
+  &--back-to-start,
+  &--previous-period {
     .icon {
       transform: scaleX(-1);
     }
   }
 
+  &--next-period,
   &--skip-to-end {
-    margin-left: 1rem;
-
     &:not(.button--hidden) {
       transition-delay: animations.$delay-small;
     }

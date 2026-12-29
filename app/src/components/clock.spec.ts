@@ -13,6 +13,8 @@ describe('Clock', () => {
     const clock = Clock({
       backToStart$: xs.never(),
       isPlaying$: isPlaying$.startWith(false),
+      nextPeriod$: xs.never(),
+      previousPeriod$: xs.never(),
       props$: xs.of({ interval: 5 }),
       scores$: xs.of(scoresAllRegularTime.games),
       skipToEnd$,
@@ -46,6 +48,8 @@ describe('Clock', () => {
     const clock = Clock({
       backToStart$: xs.never(),
       isPlaying$,
+      nextPeriod$: xs.never(),
+      previousPeriod$: xs.never(),
       props$: xs.of({ interval: 5 }),
       scores$: xs.of(scoresAllRegularTime.games),
       skipToEnd$,
@@ -86,6 +90,8 @@ describe('Clock', () => {
     const clock = Clock({
       backToStart$,
       isPlaying$: isPlaying$.startWith(true),
+      nextPeriod$: xs.never(),
+      previousPeriod$: xs.never(),
       props$: xs.of({ interval: 1 }),
       scores$: xs.of(scoresAllRegularTime.games),
       skipToEnd$,
@@ -121,5 +127,91 @@ describe('Clock', () => {
       null,
       'start',
     ]);
+  });
+
+  it('should skip forward and backward between period-end events', () => {
+    const nextPeriod$ = xs.create<null>();
+    const previousPeriod$ = xs.create<null>();
+    const clock = Clock({
+      backToStart$: xs.never(),
+      isPlaying$: xs.of(false),
+      nextPeriod$,
+      previousPeriod$,
+      props$: xs.of({ interval: 5 }),
+      scores$: xs.of(scoresAllRegularTime.games),
+      skipToEnd$: xs.never(),
+    });
+
+    const events: (GameEvent | null)[] = [];
+    clock.events$.addListener({
+      next: (event) => {
+        events.push(event);
+      },
+    });
+
+    nextPeriod$.shamefullySendNext(null);
+    nextPeriod$.shamefullySendNext(null);
+    nextPeriod$.shamefullySendNext(null);
+    nextPeriod$.shamefullySendNext(null);
+    previousPeriod$.shamefullySendNext(null);
+    previousPeriod$.shamefullySendNext(null);
+    previousPeriod$.shamefullySendNext(null);
+    previousPeriod$.shamefullySendNext(null);
+
+    expect(
+      events.map((event) =>
+        event?.type === 'period-end' ? `period-end-${event.period}` : (event?.type ?? null),
+      ),
+    ).toEqual([
+      'period-end-1',
+      'period-end-2',
+      'period-end-3',
+      'pre-summary',
+      'period-end-3',
+      'period-end-2',
+      'period-end-1',
+      null,
+    ]);
+  });
+
+  it('should skip to the previous period-end event after reaching end', async () => {
+    const isPlaying$ = xs.of(true);
+    const previousPeriod$ = xs.create<null>();
+    const skipToEnd$ = xs.create<null>();
+    const clock = Clock({
+      backToStart$: xs.never(),
+      isPlaying$,
+      nextPeriod$: xs.never(),
+      previousPeriod$,
+      props$: xs.of({ interval: 1 }),
+      scores$: xs.of(scoresAllRegularTime.games),
+      skipToEnd$,
+    });
+
+    const events: (GameEvent | null)[] = [];
+    let hasRewound = false;
+
+    await new Promise<void>((resolve, reject) => {
+      clock.events$.addListener({
+        error: reject,
+        next: (event) => {
+          events.push(event);
+          if (!hasRewound && event?.type === 'start') {
+            skipToEnd$.shamefullySendNext(null);
+          } else if (!hasRewound && event?.type === 'end') {
+            hasRewound = true;
+            setTimeout(() => previousPeriod$.shamefullySendNext(null), 10);
+          } else if (hasRewound && event?.type === 'period-end') {
+            resolve();
+          }
+        },
+      });
+    });
+
+    const lastEvent = events[events.length - 1];
+    expect(lastEvent?.type).toBe('period-end');
+    if (lastEvent?.type === 'period-end') {
+      expect(lastEvent.period).toBe(3);
+    }
   });
 });
