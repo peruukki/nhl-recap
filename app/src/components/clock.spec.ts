@@ -1,3 +1,4 @@
+import type { VNode } from '@cycle/dom';
 import { describe, expect, it } from 'vitest';
 import xs from 'xstream';
 
@@ -213,5 +214,38 @@ describe('Clock', () => {
     if (lastEvent?.type === 'period-end') {
       expect(lastEvent.period).toBe(3);
     }
+  });
+
+  it('should key period-end labels by period so fade-in re-triggers when skipping', () => {
+    const nextPeriod$ = xs.create<null>();
+    const previousPeriod$ = xs.create<null>();
+    const clock = Clock({
+      backToStart$: xs.never(),
+      isPlaying$: xs.of(false),
+      nextPeriod$,
+      previousPeriod$,
+      props$: xs.of({ interval: 5 }),
+      scores$: xs.of(scoresAllRegularTime.games),
+      skipToEnd$: xs.never(),
+    });
+
+    const vnodes: VNode[] = [];
+    clock.DOM.addListener({
+      next: (vnode) => {
+        vnodes.push(vnode);
+      },
+    });
+
+    nextPeriod$.shamefullySendNext(null);
+    nextPeriod$.shamefullySendNext(null);
+    previousPeriod$.shamefullySendNext(null);
+
+    const periodLabelKeys = vnodes.map((vnode) => {
+      const periodWrapper = vnode.children?.[0] as VNode | undefined;
+      const periodLabel = periodWrapper?.children?.[0] as VNode | undefined;
+      return periodLabel?.key;
+    });
+
+    expect(periodLabelKeys).toEqual([1, 2, 1]);
   });
 });

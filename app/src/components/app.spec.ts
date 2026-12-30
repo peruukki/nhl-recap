@@ -271,7 +271,7 @@ describe('app', () => {
           }
           if (step === 1 && getClockNode(vtree)?.sel === 'span.clock') {
             const periodNode = getClockNode(vtree)?.children?.[0] as VNode | undefined;
-            expect(periodNode?.children?.[0]).toEqual(span('.fade-in', 'End of 1st'));
+            expect(periodNode?.children?.[0]).toEqual(span('.fade-in', { key: 1 }, 'End of 1st'));
             expect(
               getPreviousPeriodButtonNode(vtree)?.data?.attrs?.['aria-disabled'],
             ).toBeUndefined();

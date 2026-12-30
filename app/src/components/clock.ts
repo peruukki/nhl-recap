@@ -156,7 +156,7 @@ function renderPeriod(event: GameEvent): VNode | string {
     return span('.fade-in', 'Starting...');
   }
   if (event.type === 'period-end') {
-    return span('.fade-in', renderPeriodEnd(event.period));
+    return span('.fade-in', { key: event.period }, renderPeriodEnd(event.period));
   }
   if (event.type === 'end' || event.type === 'pre-summary' || event.type === 'summary') {
     return span(
