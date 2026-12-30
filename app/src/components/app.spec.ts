@@ -166,7 +166,7 @@ describe('app', () => {
     });
   });
 
-  it('should hide the back-to-start button initially and show it after skipping to the end', async () => {
+  it('should disable the back-to-start and previous buttons initially and enable them after skipping to the end', async () => {
     nock(nhlScoreApiHost)
       .get(nhlScoreApiPath)
       .times(2) // Dunno why two HTTP requests are sent
@@ -181,15 +181,17 @@ describe('app', () => {
       sinks.DOM.drop(dropCounts.scores)
         .filter((vtree) => {
           if (step === 0) {
-            expect(getBackToStartButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(true);
-            expect(getPreviousPeriodButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(true);
+            expect(getBackToStartButtonNode(vtree)?.data?.attrs?.['aria-disabled']).toBe('true');
+            expect(getPreviousPeriodButtonNode(vtree)?.data?.attrs?.['aria-disabled']).toBe('true');
             step = 1;
             setTimeout(() => endClick$.shamefullySendNext({} as Event), 0);
             return false;
           }
           if (step === 1 && getClockNode(vtree)?.sel === 'span.clock') {
-            expect(getBackToStartButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(false);
-            expect(getPreviousPeriodButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(false);
+            expect(getBackToStartButtonNode(vtree)?.data?.attrs?.['aria-disabled']).toBeUndefined();
+            expect(
+              getPreviousPeriodButtonNode(vtree)?.data?.attrs?.['aria-disabled'],
+            ).toBeUndefined();
             step = 2;
             setTimeout(() => backToStartClick$.shamefullySendNext({} as Event), 0);
             return false;
@@ -198,11 +200,11 @@ describe('app', () => {
         })
         .take(1),
       (vtree) => {
-        expect(getBackToStartButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(true);
-        expect(getPreviousPeriodButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(true);
+        expect(getBackToStartButtonNode(vtree)?.data?.attrs?.['aria-disabled']).toBe('true');
+        expect(getPreviousPeriodButtonNode(vtree)?.data?.attrs?.['aria-disabled']).toBe('true');
         expect(getPlayButtonNode(vtree)?.data?.class?.['button--play']).toBe(true);
-        expect(getNextPeriodButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(false);
-        expect(getEndButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(false);
+        expect(getNextPeriodButtonNode(vtree)?.data?.attrs?.['aria-disabled']).toBeUndefined();
+        expect(getEndButtonNode(vtree)?.data?.attrs?.['aria-disabled']).toBeUndefined();
       },
     );
   });
@@ -231,9 +233,9 @@ describe('app', () => {
         const playButtonNode = getPlayButtonNode(vtree);
         expect(playButtonNode?.data?.class?.['button--play']).toBe(true);
         const endButtonNode = getEndButtonNode(vtree);
-        expect(endButtonNode?.data?.class?.['button--hidden']).toBe(true);
+        expect(endButtonNode?.data?.attrs?.['aria-disabled']).toBe('true');
         const nextPeriodButtonNode = getNextPeriodButtonNode(vtree);
-        expect(nextPeriodButtonNode?.data?.class?.['button--hidden']).toBe(true);
+        expect(nextPeriodButtonNode?.data?.attrs?.['aria-disabled']).toBe('true');
         const clockNode = getClockNode(vtree);
         expect(clockNode?.sel).toEqual('span.clock');
         const periodNode = clockNode?.children?.[0] as VNode | undefined;
@@ -270,7 +272,9 @@ describe('app', () => {
           if (step === 1 && getClockNode(vtree)?.sel === 'span.clock') {
             const periodNode = getClockNode(vtree)?.children?.[0] as VNode | undefined;
             expect(periodNode?.children?.[0]).toEqual(span('.fade-in', 'End of 1st'));
-            expect(getPreviousPeriodButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(false);
+            expect(
+              getPreviousPeriodButtonNode(vtree)?.data?.attrs?.['aria-disabled'],
+            ).toBeUndefined();
             step = 2;
             setTimeout(() => previousPeriodClick$.shamefullySendNext({} as Event), 0);
             return false;
@@ -279,8 +283,8 @@ describe('app', () => {
         })
         .take(1),
       (vtree) => {
-        expect(getPreviousPeriodButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(true);
-        expect(getNextPeriodButtonNode(vtree)?.data?.class?.['button--hidden']).toBe(false);
+        expect(getPreviousPeriodButtonNode(vtree)?.data?.attrs?.['aria-disabled']).toBe('true');
+        expect(getNextPeriodButtonNode(vtree)?.data?.attrs?.['aria-disabled']).toBeUndefined();
       },
     );
   });

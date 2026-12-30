@@ -150,12 +150,40 @@ function intent(
     .merge(apiResponseWithErrors$, nonApiError$)
     .debug(debugFn('apiResponseOrError$'));
 
-  const playClicks$ = DOM.select('.button--play').events('click').mapTo(true);
-  const pauseClicks$ = DOM.select('.button--pause').events('click').mapTo(false);
-  const backToStartClicks$ = DOM.select('.button--back-to-start').events('click').mapTo(null);
-  const endClicks$ = DOM.select('.button--skip-to-end').events('click').mapTo(null);
-  const nextPeriodClicks$ = DOM.select('.button--next-period').events('click').mapTo(null);
-  const previousPeriodClicks$ = DOM.select('.button--previous-period').events('click').mapTo(null);
+  const isButtonEnabled = (event: Event) => {
+    const currentTarget = event.currentTarget;
+    return !(
+      currentTarget &&
+      'getAttribute' in currentTarget &&
+      typeof currentTarget.getAttribute === 'function' &&
+      currentTarget.getAttribute('aria-disabled') === 'true'
+    );
+  };
+
+  const playClicks$ = DOM.select('.button--play')
+    .events('click')
+    .filter(isButtonEnabled)
+    .mapTo(true);
+  const pauseClicks$ = DOM.select('.button--pause')
+    .events('click')
+    .filter(isButtonEnabled)
+    .mapTo(false);
+  const backToStartClicks$ = DOM.select('.button--back-to-start')
+    .events('click')
+    .filter(isButtonEnabled)
+    .mapTo(null);
+  const endClicks$ = DOM.select('.button--skip-to-end')
+    .events('click')
+    .filter(isButtonEnabled)
+    .mapTo(null);
+  const nextPeriodClicks$ = DOM.select('.button--next-period')
+    .events('click')
+    .filter(isButtonEnabled)
+    .mapTo(null);
+  const previousPeriodClicks$ = DOM.select('.button--previous-period')
+    .events('click')
+    .filter(isButtonEnabled)
+    .mapTo(null);
   const isPlaying$ = xs
     .merge(playClicks$, pauseClicks$, backToStartClicks$.mapTo(false))
     .startWith(false);

@@ -8,7 +8,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
-  min-width: 4rem;
+  width: 4rem;
   padding: 0;
   border: 0;
   outline: none;
@@ -20,7 +20,9 @@
 
   @media (prefers-reduced-motion: no-preference) {
     transform: translateY(0);
-    transition: transform animations.$slide-in-duration animations.$slide-in-timing-function;
+    transition:
+      opacity animations.$fade-in-duration-fast animations.$fade-in-timing-function,
+      transform animations.$slide-in-duration animations.$slide-in-timing-function;
   }
 
   &--back-to-start,
@@ -34,7 +36,7 @@
       border-radius: 50%;
     }
 
-    &:active .visible-button {
+    &:not([aria-disabled='true']):active .visible-button {
       background-color: colors.$blue-light;
       transition-duration: 0s;
     }
@@ -71,14 +73,15 @@
   }
 
   .button-label {
+    min-height: 2.2em;
     color: colors.$gray;
     font-size: 0.9rem;
-    line-height: 1;
-    white-space: nowrap;
+    line-height: 1.1;
+    text-align: center;
     transition: color animations.$hover-duration animations.$hover-timing-function;
   }
 
-  &:hover {
+  &:not([aria-disabled='true']):hover {
     .visible-button,
     .button-label {
       color: colors.$white;
@@ -98,6 +101,17 @@
     }
   }
 
+  &[aria-disabled='true'] {
+    .visible-button {
+      background-color: colors.$background-button-disabled;
+      color: colors.$color-disabled;
+    }
+
+    .button-label {
+      color: colors.$color-disabled;
+    }
+  }
+
   &--hidden {
     pointer-events: none;
     opacity: 0;
@@ -106,7 +120,9 @@
     @media (prefers-reduced-motion: no-preference) {
       opacity: 1;
       transform: translateY(sizes.$playback-controls-height);
-      transition: transform animations.$slide-out-duration animations.$slide-out-timing-function;
+      transition:
+        opacity animations.$fade-out-duration animations.$fade-out-timing-function,
+        transform animations.$slide-out-duration animations.$slide-out-timing-function;
     }
   }
 
@@ -128,12 +144,9 @@
     }
   }
 
-  &--previous-period,
-  &--next-period {
-    transition-delay: animations.$delay-small;
-  }
-
-  &--skip-to-end {
-    transition-delay: animations.$delay-medium;
+  @for $i from 2 through 5 {
+    &:nth-child(#{$i}) {
+      transition-delay: 0s, calc(animations.$delay-small * ($i - 1) / 2);
+    }
   }
 }

@@ -22,51 +22,58 @@ export default function PlaybackControls({
   const showBackToStart = !!event && event.type !== 'start';
   const isControlsHidden = !haveGamesStarted || initialAnimation === 'initial';
   const isButtonsHidden = !haveGamesStarted || initialAnimation !== 'enter-floating-content';
-  const isPlayButtonHidden = isButtonsHidden || isFinished;
-  const isSkipToEndButtonHidden = isButtonsHidden || isAtEnd;
+  const isBackToStartDisabled = !showBackToStart;
+  const isPlayButtonDisabled = isFinished;
+  const isSkipToEndDisabled = isAtEnd;
   const buttonText = isPlaying ? 'Pause' : 'Play';
   const buttonType = isPlaying ? 'pause' : 'play';
   const showIcon = haveGamesStarted;
 
   const dynamicClassNames = {
     [`button--${buttonType}`]: showIcon,
-    'button--hidden': isPlayButtonHidden,
+    'button--hidden': isButtonsHidden,
   };
+
+  const getDisabledAttrs = (isDisabled: boolean) => ({
+    attrs: isDisabled ? { 'aria-disabled': 'true' } : {},
+  });
 
   return div('.playback-controls', { class: { 'playback-controls--hidden': isControlsHidden } }, [
     button(
       '.button.button--back-to-start',
       {
+        ...getDisabledAttrs(isBackToStartDisabled),
         class: {
-          'button--hidden': !showBackToStart,
+          'button--hidden': isButtonsHidden,
         },
       },
       [
         span('.visible-button', [
           haveGamesStarted ? Icon('skipToEnd', { isDecorative: true }) : null,
-          span('.visually-hidden', 'Back to start'),
         ]),
-        span('.button-label', { attrs: { 'aria-hidden': 'true' } }, 'Start'),
+        span('.button-label', 'Start'),
       ],
     ),
     button(
       '.button.button--previous-period',
       {
+        ...getDisabledAttrs(isBackToStartDisabled),
         class: {
-          'button--hidden': !showBackToStart,
+          'button--hidden': isButtonsHidden,
         },
       },
       [
-        span('.visible-button', [
-          haveGamesStarted ? Icon('skip', { isDecorative: true }) : null,
-          span('.visually-hidden', 'Previous period'),
-        ]),
-        span('.button-label', { attrs: { 'aria-hidden': 'true' } }, 'Previous'),
+        span('.visible-button', [haveGamesStarted ? Icon('skip', { isDecorative: true }) : null]),
+        span('.button-label', 'Previous period'),
       ],
     ),
     button(
       '.button.play-pause-button',
-      { class: dynamicClassNames, props: { ariaLive: 'polite' } },
+      {
+        ...getDisabledAttrs(isPlayButtonDisabled),
+        class: dynamicClassNames,
+        props: { ariaLive: 'polite' },
+      },
       [
         span('.visible-button', [
           ...(showIcon
@@ -79,31 +86,29 @@ export default function PlaybackControls({
     button(
       '.button.button--next-period',
       {
+        ...getDisabledAttrs(isSkipToEndDisabled),
         class: {
-          'button--hidden': isSkipToEndButtonHidden,
+          'button--hidden': isButtonsHidden,
         },
       },
       [
-        span('.visible-button', [
-          haveGamesStarted ? Icon('skip', { isDecorative: true }) : null,
-          span('.visually-hidden', 'Next period'),
-        ]),
-        span('.button-label', { attrs: { 'aria-hidden': 'true' } }, 'Next'),
+        span('.visible-button', [haveGamesStarted ? Icon('skip', { isDecorative: true }) : null]),
+        span('.button-label', 'Next period'),
       ],
     ),
     button(
       '.button.button--skip-to-end',
       {
+        ...getDisabledAttrs(isSkipToEndDisabled),
         class: {
-          'button--hidden': isSkipToEndButtonHidden,
+          'button--hidden': isButtonsHidden,
         },
       },
       [
         span('.visible-button', [
           haveGamesStarted ? Icon('skipToEnd', { isDecorative: true }) : null,
-          span('.visually-hidden', 'Skip to end'),
         ]),
-        span('.button-label', { attrs: { 'aria-hidden': 'true' } }, 'End'),
+        span('.button-label', 'End'),
       ],
     ),
   ]);
