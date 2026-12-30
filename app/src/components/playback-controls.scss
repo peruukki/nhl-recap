@@ -1,20 +1,18 @@
 @use '../styles/animations';
 @use '../styles/colors';
-@use '../styles/sizes';
 
 .playback-controls {
   display: flex;
   align-items: flex-end;
+  justify-content: center;
   gap: 0.5rem;
   position: fixed;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%) translateY(0);
+  bottom: 0;
+  left: 0;
+  width: 100%;
   padding: 0.5rem 0.6rem 0.6rem;
+  box-sizing: border-box;
   background-color: colors.$background-playback-controls;
-  border: 1px solid colors.$border-color-light;
-  border-radius: sizes.$floating-section-border-radius;
-  box-shadow: 0 4px 16px 0 colors.$color-shadow;
   z-index: 2;
   opacity: 1;
   transition: opacity animations.$fade-in-duration-fast animations.$fade-in-timing-function;
@@ -27,6 +25,6 @@
   &--hidden {
     pointer-events: none;
     opacity: 0;
-    transform: translateX(-50%) translateY(4rem);
+    transform: translateY(100%);
   }
 }
