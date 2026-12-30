@@ -46,6 +46,7 @@ export default function PlaybackControls({
           haveGamesStarted ? Icon('skipToEnd', { isDecorative: true }) : null,
           span('.visually-hidden', 'Back to start'),
         ]),
+        span('.button-label', { attrs: { 'aria-hidden': 'true' } }, 'Start'),
       ],
     ),
     button(
@@ -60,6 +61,7 @@ export default function PlaybackControls({
           haveGamesStarted ? Icon('skip', { isDecorative: true }) : null,
           span('.visually-hidden', 'Previous period'),
         ]),
+        span('.button-label', { attrs: { 'aria-hidden': 'true' } }, 'Previous'),
       ],
     ),
     button(
@@ -70,8 +72,8 @@ export default function PlaybackControls({
           ...(showIcon
             ? [Icon('play', { isDecorative: true }), Icon('pause', { isDecorative: true })]
             : []),
-          span('.visually-hidden', buttonText),
         ]),
+        span('.button-label', buttonText),
       ],
     ),
     button(
@@ -86,6 +88,7 @@ export default function PlaybackControls({
           haveGamesStarted ? Icon('skip', { isDecorative: true }) : null,
           span('.visually-hidden', 'Next period'),
         ]),
+        span('.button-label', { attrs: { 'aria-hidden': 'true' } }, 'Next'),
       ],
     ),
     button(
@@ -100,6 +103,7 @@ export default function PlaybackControls({
           haveGamesStarted ? Icon('skipToEnd', { isDecorative: true }) : null,
           span('.visually-hidden', 'Skip to end'),
         ]),
+        span('.button-label', { attrs: { 'aria-hidden': 'true' } }, 'End'),
       ],
     ),
   ]);

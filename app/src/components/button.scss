@@ -4,14 +4,16 @@
 
 .button {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 4rem;
-  height: 4rem;
+  gap: 0.25rem;
+  min-width: 4rem;
   padding: 0;
   border: 0;
   outline: none;
   background-color: transparent;
+  font-family: inherit;
   font-size: 0; // Remove extra height due to inline-block child, see https://ourcodeworld.com/articles/read/658/removing-whitespaces-between-inline-block-elements-with-css
   opacity: 1;
   transition: opacity animations.$fade-in-duration-fast animations.$fade-in-timing-function;
@@ -31,10 +33,15 @@
       background-color: colors.$blue-medium;
       border-radius: 50%;
     }
+
+    &:active .visible-button {
+      background-color: colors.$blue-light;
+      transition-duration: 0s;
+    }
   }
 
   &.play-pause-button {
-    margin: 0 1.25rem;
+    margin: 0 1rem;
 
     .visible-button {
       position: relative;
@@ -44,12 +51,12 @@
       position: absolute;
       inset: 0;
       opacity: 0;
+      transition: opacity animations.$fade-in-duration-fast animations.$fade-in-timing-function;
     }
 
     &.button--play .icon--play,
     &.button--pause .icon--pause {
       opacity: 1;
-      transition: opacity animations.$fade-in-duration-fast animations.$fade-in-timing-function;
     }
   }
 
@@ -57,10 +64,23 @@
     display: inline-block;
     width: 3.5rem;
     height: 3.5rem;
-    transition: color animations.$hover-duration animations.$hover-timing-function;
+    transition:
+      background-color animations.$hover-duration animations.$hover-timing-function,
+      color animations.$hover-duration animations.$hover-timing-function;
     color: colors.$gray;
+  }
 
-    &:hover {
+  .button-label {
+    color: colors.$gray;
+    font-size: 0.9rem;
+    line-height: 1;
+    white-space: nowrap;
+    transition: color animations.$hover-duration animations.$hover-timing-function;
+  }
+
+  &:hover {
+    .visible-button,
+    .button-label {
       color: colors.$white;
     }
   }
@@ -108,10 +128,12 @@
     }
   }
 
-  &--next-period,
+  &--previous-period,
+  &--next-period {
+    transition-delay: animations.$delay-small;
+  }
+
   &--skip-to-end {
-    &:not(.button--hidden) {
-      transition-delay: animations.$delay-small;
-    }
+    transition-delay: animations.$delay-medium;
   }
 }
