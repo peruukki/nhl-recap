@@ -26,6 +26,7 @@ $text-color-delay-3: $delay-large;
 // The stagger delays are used as components in calculations, so we don't apply $animation
 // on them directly, but on the calculated values
 $expand-delay-stagger: 1s;
+$fade-in-delay-stagger: 0.25s;
 
 $fade-in-timing-function: ease-out;
 $fade-out-timing-function: ease-in;

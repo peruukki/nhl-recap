@@ -1,3 +1,5 @@
+@use 'sass:math';
+
 @use '../styles/animations';
 @use '../styles/colors';
 @use '../styles/sizes';
@@ -144,9 +146,16 @@
     }
   }
 
-  @for $i from 2 through 5 {
+  @for $i from 1 through 5 {
     &:nth-child(#{$i}) {
-      transition-delay: 0s, calc(animations.$delay-small * ($i - 1) / 2);
+      // easeOutCubic for delay
+      $delay: calc(
+        animations.cubic-bezier-to-func-of-t(0, 0.61, 0.355, 1, math.div($i, 5)) *
+          animations.$fade-in-delay-stagger /
+          animations.$animation-speed
+      );
+
+      transition-delay: 0s, $delay;
     }
   }
 }
