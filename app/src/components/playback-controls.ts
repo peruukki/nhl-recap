@@ -80,7 +80,7 @@ export default function PlaybackControls({
             ? [Icon('play', { isDecorative: true }), Icon('pause', { isDecorative: true })]
             : []),
         ]),
-        span('.button-label', buttonText),
+        span('.button-label.fade-in-fast', { key: buttonText }, buttonText),
       ],
     ),
     button(
