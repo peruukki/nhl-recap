@@ -17,6 +17,8 @@ This skill provides general guidance on the code style, development workflow, an
 
 ## Testing
 
+- **Always run all tests with `npm test`**:
+  - Never run individual test files with e.g. `npx vitest run`.
 - **Avoid ALL_CAPS in test descriptions**:
   - Do not capitalize words like "NOT" (e.g., use "should not" instead of "should NOT"). Use regular capitalization throughout.
 
