@@ -18,6 +18,7 @@
   font-family: inherit;
   font-size: 0; // Remove extra height due to inline-block child, see https://ourcodeworld.com/articles/read/658/removing-whitespaces-between-inline-block-elements-with-css
   opacity: 1;
+  touch-action: manipulation; // Prevent double-tap-to-zoom on mobile
   transition: opacity animations.$fade-in-duration-fast animations.$fade-in-timing-function;
 
   @media (prefers-reduced-motion: no-preference) {
