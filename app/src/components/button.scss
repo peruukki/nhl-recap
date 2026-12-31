@@ -27,21 +27,9 @@
       transform animations.$slide-in-duration animations.$slide-in-timing-function;
   }
 
-  &--back-to-start,
-  &--next-period,
-  &--pause,
-  &--play,
-  &--previous-period,
-  &--skip-to-end {
-    .visible-button {
-      background-color: colors.$blue-medium;
-      border-radius: 50%;
-    }
-
-    &:not([aria-disabled='true']):active .visible-button {
-      background-color: colors.$blue-light;
-      transition-duration: 0s;
-    }
+  &:not([aria-disabled='true']):active .visible-button {
+    background-color: colors.$blue-light;
+    transition-duration: 0s;
   }
 
   &.play-pause-button {
@@ -71,7 +59,9 @@
     transition:
       background-color animations.$hover-duration animations.$hover-timing-function,
       color animations.$hover-duration animations.$hover-timing-function;
+    background-color: colors.$blue-medium;
     color: colors.$gray;
+    border-radius: 50%;
   }
 
   .button-label {
