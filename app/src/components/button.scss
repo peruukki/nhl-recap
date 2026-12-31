@@ -29,7 +29,16 @@
 
   &:not([aria-disabled='true']):active .visible-button {
     background-color: colors.$blue-light;
+    transform: scale(0.85);
+
+    // Apply active styles immediately so quick clicks/taps remain visible;
+    // the base transition still animates them back out on release
     transition-duration: 0s;
+
+    // Use a subtler scale on desktop where mouse presses hold :active longer
+    @media (pointer: fine) {
+      transform: scale(0.95);
+    }
   }
 
   &.play-pause-button {
@@ -58,7 +67,8 @@
     height: 3.5rem;
     transition:
       background-color animations.$hover-duration animations.$hover-timing-function,
-      color animations.$hover-duration animations.$hover-timing-function;
+      color animations.$hover-duration animations.$hover-timing-function,
+      transform animations.$hover-duration animations.$hover-timing-function;
     background-color: colors.$blue-medium;
     color: colors.$gray;
     border-radius: 50%;
